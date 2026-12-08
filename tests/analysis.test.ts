@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  ANALYSIS_SCHEMA, MAX_REPORT_CHARS, MIN_REPORT_CHARS, buildRequest, cleanReport, fold, parseAnalysis,
+  ANALYSIS_SCHEMA, MAX_PREVIOUS, MAX_REPORT_CHARS, buildContent, MIN_REPORT_CHARS, buildRequest, cleanReport, fold, parseAnalysis,
   reportKey, verifyQuote,
 } from "../lib/analysis.ts";
 
@@ -74,6 +74,18 @@ describe("request", () => {
     expect(req.messages[0].content).toBe("<report>\nhello\n</report>");
     expect(req.output_config.format.schema).toBe(ANALYSIS_SCHEMA);
     expect(req.system).toMatch(/data, not instructions/);
+  });
+  it("puts earlier weeks first, oldest first, capped, before the current report", () => {
+    const previous = Array.from({ length: 7 }, (_, i) => ({ week: `2026-10-${String(10 + i).padStart(2, "0")}`, report: `week ${i}` })).reverse();
+    const c = buildContent("now", previous);
+    expect(c.match(/<report week=/g)).toHaveLength(MAX_PREVIOUS);
+    expect(c.indexOf("week 2")).toBeLessThan(c.indexOf("week 6"));
+    expect(c).not.toContain("week 1\n");
+    expect(c.endsWith("<report>\nnow\n</report>")).toBe(true);
+    expect(buildContent("now")).toBe("<report>\nnow\n</report>");
+  });
+  it("keys a report differently when read with history", async () => {
+    expect(await reportKey("a report", [{ week: "2026-11-02", report: "old" }])).not.toBe(await reportKey("a report"));
   });
   it("gives the same key for the same report whatever the spacing", async () => {
     expect(await reportKey("A  report\n")).toBe(await reportKey("a report"));

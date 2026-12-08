@@ -73,6 +73,7 @@
           <span class="stamp stamp-green" id="stamp-claimed">Reported green</span>
           <span class="stamp stamp-red" id="stamp-inside">Inside 82</span>
         </div>
+        <p class="scale" id="scale"></p>
         <p class="sr-only" id="grade-text"></p>
         <ol class="progress" id="progress" aria-label="Reading in progress"></ol>
         <p class="field field-honest">Honest version</p>
@@ -122,9 +123,14 @@
       <p class="row-sub" id="row-sub"></p>
     </div>
     <ol class="row" id="row"></ol>
+    <section class="moved" id="moved" hidden aria-labelledby="moved-title">
+      <h3 class="moved-title" id="moved-title">What moved, in the reports' own words</h3>
+      <p class="moved-note">Pulled from the saved reports by plain code, no AI, so you can check the reading against them.</p>
+      <div class="moved-tracks" id="moved-tracks"></div>
+    </section>
     <div class="row-next" id="row-next" hidden>
       <button type="button" class="btn btn-line" id="next-week">Cut next week's report live</button>
-      <p class="row-next-note">Week seven, go-live week. Claude reads it through AI Gateway together with the five weeks before it, fetched from Netlify Database. Nothing is saved.</p>
+      <p class="row-next-note">Week seven, go-live week. Claude reads it through AI Gateway together with the five weeks before it, fetched from Netlify Database, and Gemini checks what Claude found. Nothing is saved.</p>
     </div>
     <p class="row-foot" id="row-foot"></p>
   </section>

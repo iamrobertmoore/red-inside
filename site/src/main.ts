@@ -10,6 +10,7 @@ import "@fontsource/public-sans/600.css";
 import "./styles.css";
 import { fleshSvg, skinSvg } from "./melon.ts";
 import { drawCard, shareCard, slackText } from "./share.ts";
+import { changes, driftTracks } from "../../lib/drift.ts";
 import { DEMO_NEXT, DEMO_PROJECT, DEMO_TEAM, DEMO_WEEKS, SAMPLES } from "./data/reports.ts";
 import precomputed from "./data/precomputed.json";
 import { type Analysis, type Risk, MAX_REPORT_CHARS, MIN_REPORT_CHARS, cleanReport } from "../../lib/analysis.ts";
@@ -39,7 +40,8 @@ interface SliceResponse { key: string; report: string; analysis: Analysis; drift
 type SliceStage =
   | { stage: "history"; weeks: number }
   | { stage: "reading"; model: string; weeks: number }
-  | { stage: "checking"; model: string; title: string; quote: string }
+  | { stage: "found"; title: string; quote: string }
+  | { stage: "checking"; model: string }
   | ({ stage: "done" } & SliceResponse)
   | { stage: "error"; status: number; error: string };
 
@@ -109,6 +111,10 @@ const row = $("row");
 const rowFoot = $("row-foot");
 const rowNext = $("row-next");
 const nextBtn = $<HTMLButtonElement>("next-week");
+const moved = $("moved");
+const scale = $("scale");
+const honestField = document.querySelector<HTMLElement>(".field-honest")!;
+const movedTracks = $("moved-tracks");
 
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -328,7 +334,11 @@ function show(s: Shown, delay = 380) {
   tagLot.innerHTML = `<b>${esc(s.lot[0])}</b> · ${esc(s.lot[1])}${s.sample ? ` <span class="sample">Sample</span>` : ""}`;
   stampClaimed.textContent = `Reported ${a.claimed}`;
   stampClaimed.style.color = GRADE_INK[a.claimed];
-  stampInside.textContent = `${a.redness}% red inside`;
+  const disputed = a.check?.verdict === "disputed";
+  tag.dataset.verdict = a.check?.verdict ?? "";
+  stampInside.textContent = disputed ? `${a.redness}% red? disputed` : `${a.redness}% red inside`;
+  honestField.textContent = disputed ? "Honest version, but check it first" : "Honest version";
+  scale.textContent = scaleLine(a.redness);
   gradeText.textContent = `Reported ${a.claimed}. Inside, it reads ${a.redness}% red: how much risk the wording hides. The sharpest risk: ${a.headline.title}.`;
   tagCredit.textContent = s.credit;
   honest.textContent = a.honest;
@@ -366,6 +376,16 @@ function setCheck(a: Analysis) {
   if (!c) return;
   checkBox.dataset.verdict = c.verdict;
   checkBox.innerHTML = `<p class="field">Second reading, ${esc(c.model)}</p><p class="check-line"><span class="check-verdict">${VERDICT[c.verdict]}</span> ${esc(c.note)}</p>`;
+}
+
+/** The written scale the reader scores against (the same bands as the prompt), so the figure is not a mystery. */
+function scaleLine(redness: number): string {
+  const [band, meaning] =
+    redness <= 20 ? ["0 to 20", "honest; open items stated plainly"]
+      : redness <= 45 ? ["21 to 45", "worth watching, but the status could still hold"]
+        : redness <= 70 ? ["46 to 70", "the claimed status is probably wrong"]
+          : ["71 to 100", "serious trouble behind a cheerful label"];
+  return `${band} on the reading's written scale: ${meaning}.`;
 }
 
 /** Who read it, for the credit line: both models when the check ran. */
@@ -470,6 +490,7 @@ function renderRow() {
         .join("")
     : `<li class="row-empty">No weeks on this row yet.</li>`;
 
+  renderMoved(slices);
   const first = slices[0]?.analysis.redness;
   const last = slices[slices.length - 1]?.analysis.redness;
   const t = trend(slices);
@@ -506,6 +527,28 @@ row.addEventListener("click", (e) => {
 });
 
 // ---------- modes: viewing, pasting, cutting, your own ----------
+
+/** Dates that moved across the row, quoted from the saved reports themselves. No model involved. */
+function renderMoved(slices: Slice[]) {
+  const tracks = driftTracks(slices);
+  const anyMoved = tracks.some((t) => t.moved);
+  const shown = tracks.filter((t) => t.moved || (anyMoved && t.stated.length >= 3));
+  moved.hidden = !anyMoved;
+  if (!anyMoved) return;
+  movedTracks.innerHTML = shown
+    .map((t) => {
+      const steps = t.moved ? changes(t) : [t.stated[t.stated.length - 1]];
+      const items = steps
+        .map((st) => `<li class="moved-step${st.date ? "" : " moved-gone"}">
+            <span class="moved-date">${st.date ? esc(st.date) : "no date"}</span>
+            <span class="moved-week">${t.moved ? esc(weekLabel(st.week)) : `every week, ${inWords(t.stated.length)} reports`}</span>
+            <q class="moved-quote">${esc(st.quote)}</q>
+          </li>`)
+        .join("");
+      return `<div class="moved-track${t.moved ? "" : " moved-held"}"><h4>${esc(t.label)}</h4><ol>${items}</ol></div>`;
+    })
+    .join("");
+}
 
 function setMode(m: Mode) {
   state.mode = m;
@@ -595,12 +638,13 @@ function onStage(ev: SliceStage, report: string, kind: string) {
     step("history", "done", ev.weeks ? `Fetched ${inWords(ev.weeks)} earlier week${ev.weeks === 1 ? "" : "s"} from Netlify Database` : "No earlier weeks on the row yet");
   } else if (ev.stage === "reading") {
     step("reading", "now", `${esc(ev.model)} reads it through Netlify AI Gateway${ev.weeks ? `, with the ${inWords(ev.weeks)} weeks before it` : ""}`);
-  } else if (ev.stage === "checking") {
+  } else if (ev.stage === "found") {
     step("reading", "done", `Claude Sonnet 5.5 found: <b>${esc(ev.title)}</b>`);
-    step("checking", "now", `${esc(ev.model)} checks that against the report`);
     const draft: Analysis = { redness: 0, claimed: "green", headline: { title: ev.title, quote: ev.quote, detail: "" }, others: [], honest: "" };
     setLabel(kind, "inspecting", "var(--ink-soft)", report, draft);
     stage.dataset.found = "true";
+  } else if (ev.stage === "checking") {
+    step("checking", "now", `${esc(ev.model)} checks it against the report while Claude writes the honest sentence`);
   }
 }
 

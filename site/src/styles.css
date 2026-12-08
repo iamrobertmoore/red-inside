@@ -412,3 +412,34 @@ h1 {
   .stage[data-phase="cutting"] .label::after { opacity: 0; }
   .check { opacity: 1; }
 }
+
+/* What moved: each milestone's date as each week's report stated it */
+.moved[hidden] { display: none; }
+.moved { margin-top: 2.4rem; padding-top: 1.6rem; border-top: 1.5px dashed rgba(238, 243, 216, 0.25); }
+.moved-title { margin: 0 0 1.2rem; font: 800 1rem/1 var(--stencil); letter-spacing: 0.1em; text-transform: uppercase; color: var(--pith-dim); }
+.moved-tracks { display: grid; gap: 1.4rem; }
+.moved-track { display: grid; grid-template-columns: minmax(8rem, 12rem) 1fr; gap: 0.4rem 1.5rem; align-items: start; }
+.moved-track h4 { margin: 0.35rem 0 0; font: 900 clamp(1.2rem, 2vw, 1.6rem)/1 var(--display); text-transform: uppercase; color: var(--pith); }
+.moved-track ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.6rem 0; }
+.moved-step { position: relative; display: grid; gap: 0.2rem; width: 13.5rem; padding-right: 2.2rem; }
+.moved-step:not(:last-child)::after { content: "\2192"; position: absolute; right: 0.6rem; top: 0.1rem; font: 800 1.5rem/1 var(--display); color: var(--flesh); }
+.moved-date { font: 900 clamp(1.5rem, 2.4vw, 2rem)/1 var(--display); color: var(--pith); text-transform: uppercase; }
+.moved-gone .moved-date { color: var(--flesh); }
+.moved-held .moved-date { color: var(--pith-dim); }
+.moved-week { font: 400 0.76rem/1.3 var(--type); color: var(--pith-dim); }
+.moved-quote { font: 400 0.8rem/1.4 var(--type); color: var(--pith-dim); quotes: "\201C" "\201D"; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+@media (max-width: 620px) {
+  .moved-track { grid-template-columns: 1fr; }
+  .moved-step { width: 100%; padding-right: 0; padding-bottom: 1.4rem; }
+  .moved-step:not(:last-child)::after { content: "\2193"; right: auto; left: 0; top: auto; bottom: 0.1rem; }
+}
+.moved-note { margin: -0.6rem 0 1.3rem; font: 400 0.8rem/1.4 var(--type); color: var(--pith-dim); }
+.scale { margin: -0.3rem 0 0.9rem 0.9rem; font: 400 0.76rem/1.35 var(--type); color: var(--ink-soft); opacity: 0; }
+.tag[data-phase="cut"] .scale { animation: fade-in 0.3s ease-out 1.4s forwards; }
+.tag[data-phase="whole"] .scale { visibility: hidden; }
+.tag[data-phase="editing"] .scale, .tag[data-phase="cutting"] .scale { display: none; }
+@media (prefers-reduced-motion: reduce) { .scale { opacity: 1; } }
+/* A disputed second reading softens the verdict: dashed stamp, and the honest sentence asks to be checked */
+.tag[data-verdict="disputed"] .stamp-red { border-style: dashed; }
+.tag[data-verdict="disputed"] .field-honest { color: var(--stamp-red); }
+.tag[data-verdict="disputed"] .check { border-top-color: var(--stamp-red); }

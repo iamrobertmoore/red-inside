@@ -93,3 +93,20 @@ describe("request", () => {
     expect(fold("  A’s  ")).toBe("a's");
   });
 });
+
+import { partialHeadline } from "../lib/analysis.ts";
+
+describe("reading the headline while it streams", () => {
+  const full = JSON.stringify({ redness: 80, claimed: "green", headline: { title: "Testing has no \"date\"", quote: "once ready", detail: "No date given." }, others: [] });
+  it("returns nothing before the headline starts", () => {
+    expect(partialHeadline(full.slice(0, 20))).toEqual({});
+  });
+  it("returns only finished fields", () => {
+    const cut = full.slice(0, full.indexOf("once ready") + 4);
+    expect(partialHeadline(cut)).toEqual({ title: 'Testing has no "date"' });
+  });
+  it("returns all three once the headline is complete, ignoring later risks", () => {
+    const more = full.replace('"others":[]', '"others":[{"title":"Other risk here","quote":"x","detail":"y"}]');
+    expect(partialHeadline(more)).toEqual({ title: 'Testing has no "date"', quote: "once ready", detail: "No date given." });
+  });
+});

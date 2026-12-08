@@ -43,8 +43,7 @@ export function buildCheckContent(report: string, previous: PreviousReport[], an
 <reading_to_check>
 Sharpest hidden risk: ${h.title}
 Hidden in the phrase: ${h.quote ? `"${h.quote}"` : "(no single phrase; it is missing from the report)"}
-Why: ${h.detail}
-Honest sentence offered: ${analysis.honest}
+Why: ${h.detail}${analysis.honest ? `\nHonest sentence offered: ${analysis.honest}` : ""}
 </reading_to_check>`;
 }
 

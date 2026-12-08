@@ -208,3 +208,26 @@ export async function reportKey(report: string, previous: PreviousReport[] = [])
   const hash = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
 }
+
+/**
+ * The headline risk's fields that are already complete in a partly streamed JSON answer, so the page can show
+ * the risk while the rest is still being written. Only finished strings are returned.
+ */
+export function partialHeadline(text: string): { title?: string; quote?: string; detail?: string } {
+  const start = text.search(/"headline"\s*:\s*\{/);
+  if (start < 0) return {};
+  const rest = text.slice(start);
+  const end = rest.indexOf("}");
+  const body = end < 0 ? rest : rest.slice(0, end);
+  const out: { title?: string; quote?: string; detail?: string } = {};
+  for (const field of ["title", "quote", "detail"] as const) {
+    const m = new RegExp(`"${field}"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"`).exec(body);
+    if (!m) continue;
+    try {
+      out[field] = JSON.parse(`"${m[1]}"`);
+    } catch {
+      // half an escape sequence; wait for more text
+    }
+  }
+  return out;
+}

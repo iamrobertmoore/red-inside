@@ -7,7 +7,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import type { Config } from "@netlify/functions";
 import {
-  buildRequest, cleanReport, parseAnalysis, reportKey, type Analysis, type Effort, type PreviousReport,
+  buildRequest, cleanReport, parseAnalysis, partialHeadline, reportKey, type Analysis, type Effort, type PreviousReport, type Risk,
 } from "../../lib/analysis.ts";
 import { CHECK_MODEL, CHECK_MODEL_NAME, CHECK_PROMPT, CHECK_SCHEMA, buildCheckContent, parseCheck, type Check } from "../../lib/check.ts";
 import { DEMO_BOARD_ID, isBoardId, weekOf } from "../../lib/board.ts";
@@ -19,11 +19,32 @@ let gemini: GoogleGenAI | null = null;
 const READER_NAME = "Claude Sonnet 5.5";
 const CHECK_TIMEOUT_MS = 15_000;
 
-async function cut(report: string, previous: PreviousReport[], model?: string, effort?: Effort) {
+/**
+ * Claude's reading. The first attempt streams, and as soon as the headline risk is fully written it is handed to
+ * onHeadline, so the page can show it and the check can start while Claude is still writing the rest.
+ */
+async function cut(report: string, previous: PreviousReport[], model?: string, effort?: Effort, onHeadline?: (h: Risk) => void) {
   let last: Anthropic.Message | null = null;
+  const params = buildRequest(report, { previous, model, effort }) as Anthropic.MessageCreateParamsNonStreaming;
   // Small models occasionally return a blank form; one retry costs a fraction of a penny.
   for (let attempt = 0; attempt < 2; attempt++) {
-    last = await client.messages.create(buildRequest(report, { previous, model, effort }) as Anthropic.MessageCreateParamsNonStreaming);
+    if (attempt === 0 && onHeadline) {
+      const stream = client.messages.stream(params);
+      let sofar = "";
+      let sent = false;
+      stream.on("text", (delta) => {
+        if (sent) return;
+        sofar += delta;
+        const h = partialHeadline(sofar);
+        if (h.title && h.quote !== undefined && h.detail) {
+          sent = true;
+          onHeadline({ title: h.title, quote: h.quote, detail: h.detail });
+        }
+      });
+      last = await stream.finalMessage();
+    } else {
+      last = await client.messages.create(params);
+    }
     const text = last.content.find((b) => b.type === "text");
     const analysis = parseAnalysis(text && "text" in text ? text.text : null, report);
     if (analysis) return { analysis, msg: last };
@@ -64,7 +85,8 @@ async function check(report: string, previous: PreviousReport[], analysis: Analy
 type Stage =
   | { stage: "history"; weeks: number }
   | { stage: "reading"; model: string; weeks: number }
-  | { stage: "checking"; model: string; title: string; quote: string }
+  | { stage: "found"; title: string; quote: string }
+  | { stage: "checking"; model: string }
   | { stage: "done"; key: string; report: string; analysis: Analysis; drift: number; cached: boolean; detail?: string }
   | { stage: "error"; status: number; error: string; detail?: string };
 
@@ -106,11 +128,20 @@ async function run(req: Request, body: Record<string, unknown>, emit: (s: Stage)
   const model = admin && typeof body.model === "string" ? body.model : undefined;
   const effort = admin && (body.effort === "low" || body.effort === "medium" || body.effort === "high") ? body.effort : undefined;
   emit({ stage: "reading", model: READER_NAME, weeks: previous.length });
+  let checkError: unknown = null;
+  // The check starts on the headline as soon as Claude has written it, and runs while Claude finishes.
+  let early: { title: string; result: Promise<Check | null> } | null = null;
+  const startCheck = (h: Risk) => {
+    emit({ stage: "found", title: h.title, quote: h.quote });
+    emit({ stage: "checking", model: CHECK_MODEL_NAME });
+    const draft: Analysis = { redness: 0, claimed: "green", headline: h, others: [], honest: "" };
+    early = { title: h.title, result: check(report, previous, draft, (e) => (checkError = e)) };
+  };
   let result: Awaited<ReturnType<typeof cut>>;
   // Admin only: check a reading that already exists (the precomputed samples) without reading it again.
   const given = admin && body.analysis ? parseAnalysis(body.analysis, report) : null;
   try {
-    result = given ? { analysis: given, msg: null as unknown as Anthropic.Message } : await cut(report, previous, model, effort);
+    result = given ? { analysis: given, msg: null as unknown as Anthropic.Message } : await cut(report, previous, model, effort, startCheck);
   } catch (err) {
     console.error("model call failed", err);
     const status = err instanceof Anthropic.RateLimitError ? 429 : 502;
@@ -120,9 +151,20 @@ async function run(req: Request, body: Record<string, unknown>, emit: (s: Stage)
     console.error("unusable answer", result.msg.stop_reason);
     return emit({ stage: "error", status: 502, error: "That one would not cut cleanly. Try rewording, or try a sample." });
   }
-  emit({ stage: "checking", model: CHECK_MODEL_NAME, title: result.analysis.headline.title, quote: result.analysis.headline.quote });
-  let checkError: unknown = null;
-  const analysis: Analysis = { ...result.analysis, check: await check(report, previous, result.analysis, (e) => (checkError = e)) };
+  const final = result.analysis;
+  const started = early as { title: string; result: Promise<Check | null> } | null;
+  let verdict: Check | null;
+  if (started && started.title === final.headline.title) {
+    verdict = await started.result;
+  } else {
+    // No early headline (the retry, or a given reading), or Claude's final answer changed it: check the final one.
+    if (!started) {
+      emit({ stage: "found", title: final.headline.title, quote: final.headline.quote });
+      emit({ stage: "checking", model: CHECK_MODEL_NAME });
+    }
+    verdict = await check(report, previous, final, (e) => (checkError = e));
+  }
+  const analysis: Analysis = { ...final, check: verdict };
   if (admin && checkError) emit({ stage: "error", status: 0, error: "second reading failed", ...detail(req, checkError) });
   try {
     await saveAnalysis(key, report, analysis);

@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- "What moved, in the reports' own words": each milestone's date as each saved week stated it, pulled out by plain code with tests (`lib/drift.ts`).
+- Claude's answer streams; the risk shows within seconds and Gemini checks it while Claude finishes (about 8 s in all, from about 18 s).
+- The % red names its band on the written scale. A disputed check dashes the stamp and flags the honest sentence.
 - Second reading: Gemini 3.8 Flash, through the same AI Gateway, checks Claude's sharpest risk against the report and its earlier weeks, and the verdict is stamped on the tag. Samples and the demo row carry their checks (migration 0004).
 - The slice function streams each stage as NDJSON; the tag shows the reading in progress, and the phrase Claude found lights up on the label while the check runs.
 - Copy for Slack, and a 1200 by 630 share card drawn in the browser. The demo's card is the site's og:image.

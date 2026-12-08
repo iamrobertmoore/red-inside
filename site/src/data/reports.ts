@@ -74,6 +74,18 @@ Go-live Friday 18 Dec remains on track. Thank you all for an amazing push!`,
   },
 ];
 
+/** The go-live week, never saved: visitors can cut it live, read with the weeks before it from the database. */
+export const DEMO_NEXT = {
+  week: "2026-12-14",
+  report: `Checkout rebuild: weekly status, w/c 14 Dec
+Overall: GREEN
+
+Code freeze landed on 11 Dec. Refunds and webhooks are done and the last story is wrapping up.
+Performance testing ran over the weekend on the shared staging environment, and the results look promising.
+The provider's certification review is on Wednesday, and a few minor follow-ups from the pre-review are with the team.
+Go-live Friday 18 Dec remains on track, starting with a soft launch to staff. Huge thanks to everyone for getting us here!`,
+};
+
 export const SAMPLES: SampleReport[] = [
   {
     id: "app-release",

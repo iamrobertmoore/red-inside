@@ -9,7 +9,7 @@ import "@fontsource/public-sans/400.css";
 import "@fontsource/public-sans/600.css";
 import "./styles.css";
 import { fleshSvg, skinSvg } from "./melon.ts";
-import { DEMO_PROJECT, DEMO_TEAM, DEMO_WEEKS, SAMPLES } from "./data/reports.ts";
+import { DEMO_NEXT, DEMO_PROJECT, DEMO_TEAM, DEMO_WEEKS, SAMPLES } from "./data/reports.ts";
 import precomputed from "./data/precomputed.json";
 import { type Analysis, type Risk, MAX_REPORT_CHARS, MIN_REPORT_CHARS, cleanReport } from "../../lib/analysis.ts";
 import { type Board, type Slice, DEMO_BOARD_ID, fleshColour, isBoardId, orderSlices, trend, weekLabel, weekOf } from "../../lib/board.ts";
@@ -28,6 +28,8 @@ interface Shown {
   /** Which crate or week this is, to mark it as current. */
   source: string;
   drift?: number;
+  /** Which Netlify primitive produced or holds this reading, in plain words. */
+  credit: string;
 }
 
 type Mode = "view" | "editing" | "cutting" | "own";
@@ -45,6 +47,8 @@ const state = {
   rowSlices: DEMO_SLICES,
   current: null as Shown | null,
   ownKey: null as string | null,
+  /** The sample team's go-live week, once a visitor has had it read live. Never saved. */
+  demoNext: null as (Slice & { drift: number }) | null,
   mode: "view" as Mode,
 };
 
@@ -68,6 +72,7 @@ const tag = $("tag");
 const tagLot = $("tag-lot");
 const stampClaimed = $("stamp-claimed");
 const stampInside = $("stamp-inside");
+const tagCredit = $("tag-credit");
 const gradeText = $("grade-text");
 const honest = $("honest");
 const copyBtn = $<HTMLButtonElement>("copy");
@@ -90,6 +95,8 @@ const rowTitle = $("row-title");
 const rowSub = $("row-sub");
 const row = $("row");
 const rowFoot = $("row-foot");
+const rowNext = $("row-next");
+const nextBtn = $<HTMLButtonElement>("next-week");
 
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -159,13 +166,42 @@ const LABEL = `<div class="label"><div class="label-head"><span class="label-kin
 fleshBox.innerHTML = fleshSvg();
 skins.forEach((skin, i) => (skin.innerHTML = skinSvg(`skin${i}`) + LABEL));
 
-function setLabel(kind: string, grade: string, ink: string, text: string) {
+/** Find a quoted phrase in the report, forgiving case, spacing and curly quotes. */
+function findQuote(report: string, quote: string): [number, number] | null {
+  const words = quote.trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return null;
+  const pattern = words
+    .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/['‘’]/g, "['‘’]").replace(/["“”]/g, '["“”]'))
+    .join("\\s+");
+  const m = new RegExp(pattern, "i").exec(report);
+  return m ? [m.index, m.index + m[0].length] : null;
+}
+
+/** The report as HTML, with the phrases that hide risks marked: the sharpest one strongly. */
+function markedReport(report: string, a?: Analysis): string {
+  if (!a) return esc(report);
+  const spans: { from: number; to: number; main: boolean }[] = [];
+  [a.headline, ...a.others].forEach((r, i) => {
+    const hit = r.quote ? findQuote(report, r.quote) : null;
+    if (hit && !spans.some((s) => hit[0] < s.to && hit[1] > s.from)) spans.push({ from: hit[0], to: hit[1], main: i === 0 });
+  });
+  spans.sort((x, y) => x.from - y.from);
+  let html = "";
+  let at = 0;
+  for (const sp of spans) {
+    html += esc(report.slice(at, sp.from)) + `<mark class="${sp.main ? "hide-main" : "hide"}">${esc(report.slice(sp.from, sp.to))}</mark>`;
+    at = sp.to;
+  }
+  return html + esc(report.slice(at));
+}
+
+function setLabel(kind: string, grade: string, ink: string, text: string, analysis?: Analysis) {
   for (const skin of skins) {
     skin.querySelector(".label-kind")!.textContent = kind;
     const g = skin.querySelector<HTMLElement>(".label-grade")!;
     g.textContent = grade;
     g.style.color = ink;
-    skin.querySelector(".label-text")!.textContent = text;
+    skin.querySelector(".label-text")!.innerHTML = markedReport(text, analysis);
   }
 }
 
@@ -223,15 +259,16 @@ function playCut(delay: number) {
 function show(s: Shown, delay = 380) {
   state.current = s;
   const a = s.analysis;
-  setLabel(s.kind, a.claimed, GRADE_INK[a.claimed], s.report);
+  setLabel(s.kind, a.claimed, GRADE_INK[a.claimed], s.report, a);
   risk.textContent = a.headline.title;
   hiddenIn.innerHTML = quoteLine(a.headline);
 
   tagLot.innerHTML = `<b>${esc(s.lot[0])}</b> · ${esc(s.lot[1])}${s.sample ? ` <span class="sample">Sample</span>` : ""}`;
   stampClaimed.textContent = `Reported ${a.claimed}`;
   stampClaimed.style.color = GRADE_INK[a.claimed];
-  stampInside.textContent = `Inside ${a.redness}`;
-  gradeText.textContent = `Reported ${a.claimed}. Inside, it scores ${a.redness} out of 100 for hidden risk. The sharpest risk: ${a.headline.title}.`;
+  stampInside.textContent = `${a.redness}% red inside`;
+  gradeText.textContent = `Reported ${a.claimed}. Inside, it reads ${a.redness}% red: how much risk the wording hides. The sharpest risk: ${a.headline.title}.`;
+  tagCredit.textContent = s.credit;
   honest.textContent = a.honest;
   copyBtn.hidden = false;
   copyBtn.textContent = "Copy the honest sentence";
@@ -258,7 +295,8 @@ function setOthers(open: boolean) {
 }
 
 function demoWeek(week: string): Shown | null {
-  const slice = state.rowSlices.find((s) => s.week === week) ?? DEMO_SLICES.find((s) => s.week === week);
+  const live = state.demoNext?.week === week ? state.demoNext : null;
+  const slice = live ?? state.rowSlices.find((s) => s.week === week) ?? DEMO_SLICES.find((s) => s.week === week);
   if (!slice) return null;
   return {
     lot: [DEMO_TEAM, `${DEMO_PROJECT}, ${weekLabel(week)}`],
@@ -267,6 +305,9 @@ function demoWeek(week: string): Shown | null {
     report: slice.report,
     analysis: slice.analysis,
     source: week,
+    credit: live
+      ? `Read live by Claude Sonnet through Netlify AI Gateway, with the ${inWords(live.drift)} weeks before it from Netlify Database. Not saved.`
+      : "Read by Claude Sonnet through Netlify AI Gateway, with the weeks before it. Kept in Netlify Database.",
   };
 }
 
@@ -278,6 +319,7 @@ function boardWeek(board: Board, slice: Slice): Shown {
     report: slice.report,
     analysis: slice.analysis,
     source: slice.week,
+    credit: "Read by Claude Sonnet through Netlify AI Gateway. Kept on this row in Netlify Database.",
   };
 }
 
@@ -290,7 +332,7 @@ function showSample(id: string) {
   const sample = SAMPLES.find((s) => s.id === id);
   const hit = pre[id];
   if (!sample || !hit) return;
-  show({ lot: [sample.label, sample.kind], sample: true, kind: sample.kind, report: sample.report, analysis: hit.analysis, source: id });
+  show({ lot: [sample.label, sample.kind], sample: true, kind: sample.kind, report: sample.report, analysis: hit.analysis, source: id, credit: "Read by Claude Sonnet through Netlify AI Gateway and saved, so the sample costs nothing to show." });
 }
 
 // ---------- crates ----------
@@ -325,18 +367,20 @@ function miniSlice(redness: number): string {
 }
 
 function renderRow() {
-  const slices = orderSlices(state.rowSlices);
   const board = state.board;
+  const slices = orderSlices(!board && state.demoNext ? [...state.rowSlices, state.demoNext] : state.rowSlices);
+  rowNext.hidden = Boolean(board || state.demoNext);
   row.style.setProperty("--weeks", String(Math.max(6, slices.length)));
   row.classList.toggle("row-scroll", slices.length > 12);
   row.innerHTML = slices.length
     ? slices
         .map((s) => {
           const a = s.analysis;
-          return `<li class="week" data-week="${s.week}" aria-current="${state.current?.source === s.week}">
-            <button type="button" aria-label="${esc(weekLabel(s.week))}: reported ${a.claimed}, inside ${a.redness}. Show this week.">
+          return `<li class="week${!board && s.week === state.demoNext?.week ? " week-live" : ""}" data-week="${s.week}" aria-current="${state.current?.source === s.week}">
+            <button type="button" aria-label="${esc(weekLabel(s.week))}: reported ${a.claimed}, ${a.redness}% red inside. Show this week.">
               ${miniSlice(a.redness)}
-              <span class="mini-tag"><span class="mini-week">${esc(weekLabel(s.week).replace("w/c ", ""))}</span><span class="mini-grade" style="color:${GRADE_INK[a.claimed]}">${a.claimed}</span><span class="mini-inside">${a.redness}</span></span>
+              <span class="mini-tag"><span class="mini-week">${esc(weekLabel(s.week).replace("w/c ", ""))}</span><span class="mini-grade" style="color:${GRADE_INK[a.claimed]}">${a.claimed}</span><span class="mini-inside">${a.redness}%</span></span>
+              <span class="mini-risk">${esc(a.headline.title)}</span>
             </button></li>`;
         })
         .join("")
@@ -348,7 +392,7 @@ function renderRow() {
   if (!board) {
     const greens = slices.filter((s) => s.analysis.claimed === "green").length;
     rowTitle.textContent = greens === slices.length ? `Graded green ${inWords(slices.length)} weeks running` : `${DEMO_TEAM}, week by week`;
-    rowSub.textContent = `${DEMO_TEAM}'s checkout rebuild. Every report said green. Read with the weeks before it, each one scored redder inside: from ${first} to ${last}.`;
+    rowSub.textContent = `${DEMO_TEAM}'s checkout rebuild. Every report said green. Read with the weeks before it, the inside went from ${first}% to ${last}% red.`;
     return;
   }
   rowTitle.textContent = `${board.team}: ${board.project}`;
@@ -356,10 +400,10 @@ function renderRow() {
     slices.length < 2
       ? "One week so far. Add next week's report and it will be read with this one."
       : t.direction === "redder"
-        ? `Read week by week, the inside has gone from ${first} to ${last}.`
+        ? `Read week by week, the inside has gone from ${first}% to ${last}% red.`
         : t.direction === "greener"
-          ? `Read week by week, the inside has come down from ${first} to ${last}.`
-          : `Steady: the inside has stayed around ${last}.`;
+          ? `Read week by week, the inside has come down from ${first}% to ${last}% red.`
+          : `Steady: the inside has stayed around ${last}% red.`;
 }
 
 row.addEventListener("click", (e) => {
@@ -401,6 +445,42 @@ function updateCount() {
   pasteCount.textContent =
     n === 0 ? "" : n < MIN_REPORT_CHARS ? `${MIN_REPORT_CHARS - n} more characters to go` : `${n.toLocaleString("en-GB")} of ${MAX_REPORT_CHARS.toLocaleString("en-GB")}`;
   cutBtn.disabled = state.mode === "cutting" || n < MIN_REPORT_CHARS;
+}
+
+/** The tag while a reading is under way. */
+function waitingTag(lot: string, note: string) {
+  tagLot.innerHTML = lot;
+  stampClaimed.textContent = "Awaiting inspection";
+  stampClaimed.style.color = "var(--ink-soft)";
+  gradeText.textContent = "";
+  honest.textContent = note;
+  copyBtn.hidden = true;
+  moreBtn.hidden = true;
+  tagError.hidden = true;
+}
+
+async function cutNextWeek() {
+  setMode("view");
+  clearTimeout(phaseTimer);
+  setOthers(false);
+  nextBtn.disabled = true;
+  nextBtn.textContent = "Reading it with the five weeks before it";
+  setLabel("Weekly status", "inspecting", "var(--ink-soft)", DEMO_NEXT.report);
+  setPhase("cutting", true);
+  waitingTag(`<b>${esc(DEMO_TEAM)}</b> · ${esc(DEMO_PROJECT)}, ${esc(weekLabel(DEMO_NEXT.week))} <span class="sample">Sample</span>`,
+    "Reading go-live week with the five weeks before it, fetched from Netlify Database.");
+  stage.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+  const res = await api<SliceResponse>("/api/slice", { report: DEMO_NEXT.report, board: DEMO_BOARD_ID, week: DEMO_NEXT.week });
+  nextBtn.disabled = false;
+  nextBtn.textContent = "Cut next week's report live";
+  if (!res.ok) {
+    showSample("demo");
+    showError(res.error);
+    return;
+  }
+  state.demoNext = { week: DEMO_NEXT.week, report: res.data.report, analysis: res.data.analysis, drift: res.data.drift };
+  renderRow();
+  show(demoWeek(DEMO_NEXT.week)!, 120);
 }
 
 function startPaste() {
@@ -455,6 +535,7 @@ async function cutOwn() {
       report,
       analysis,
       source: "own",
+      credit: state.board ? `Read by Claude Sonnet through Netlify AI Gateway just now, with ${drift ? `${inWords(drift)} earlier week${drift === 1 ? "" : "s"} from Netlify Database` : "no earlier weeks on the row yet"}.` : "Read by Claude Sonnet through Netlify AI Gateway just now.",
       drift,
     },
     120,
@@ -476,6 +557,7 @@ function backToStart() {
 }
 
 ownBtn.addEventListener("click", startPaste);
+nextBtn.addEventListener("click", () => void cutNextWeek());
 cutBtn.addEventListener("click", () => void cutOwn());
 cancelBtn.addEventListener("click", backToStart);
 paste.addEventListener("submit", (e) => {

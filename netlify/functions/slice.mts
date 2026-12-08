@@ -6,7 +6,8 @@ import type { Config } from "@netlify/functions";
 import {
   buildRequest, cleanReport, parseAnalysis, reportKey, type Analysis, type Effort, type PreviousReport,
 } from "../../lib/analysis.ts";
-import { isBoardId, weekOf } from "../../lib/board.ts";
+import { DEMO_BOARD_ID, isBoardId, weekOf } from "../../lib/board.ts";
+import { DEMO_NEXT } from "../../site/src/data/reports.ts";
 import { cachedAnalysis, detail, isAdmin, json, previousReports, saveAnalysis, takeLiveCall } from "../../lib/server.ts";
 
 const client = new Anthropic({ maxRetries: 1, timeout: 25_000 });
@@ -52,7 +53,9 @@ export default async (req: Request) => {
     try {
       const hit = await cachedAnalysis(key);
       if (hit) return json({ key, report: hit.report, analysis: hit.analysis, drift: previous.length, cached: true });
-      if (!(await takeLiveCall())) {
+      // The sample team's next week is one fixed report, cached once read, so it never counts against the cap.
+      const demoNext = body.board === DEMO_BOARD_ID && report === DEMO_NEXT.report;
+      if (!demoNext && !(await takeLiveCall())) {
         return json({ error: "Today's free slices are used up. Try one of the samples, or come back tomorrow." }, 429);
       }
     } catch (err) {

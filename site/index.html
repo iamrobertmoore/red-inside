@@ -52,7 +52,7 @@
         </form>
       </div>
       <div class="crates" role="group" aria-label="Other sample reports">
-        <span class="crates-label">Other crates</span>
+        <span class="crates-label">More sample reports</span>
         <div class="crate-row" id="crates"></div>
       </div>
     </div>
@@ -76,6 +76,7 @@
           <button type="button" class="btn btn-quiet" id="more" aria-expanded="false" aria-controls="others"></button>
         </div>
         <p class="tag-error" id="tag-error" role="alert" hidden></p>
+        <p class="tag-credit" id="tag-credit"></p>
       </article>
 
       <div class="actions" id="actions">
@@ -109,6 +110,10 @@
       <p class="row-sub" id="row-sub"></p>
     </div>
     <ol class="row" id="row"></ol>
+    <div class="row-next" id="row-next" hidden>
+      <button type="button" class="btn btn-line" id="next-week">Cut next week's report live</button>
+      <p class="row-next-note">Week seven, go-live week. Claude reads it through AI Gateway together with the five weeks before it, fetched from Netlify Database. Nothing is saved.</p>
+    </div>
     <p class="row-foot" id="row-foot"></p>
   </section>
 

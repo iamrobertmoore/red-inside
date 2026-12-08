@@ -19,6 +19,7 @@
     "@fontsource/big-shoulders-stencil-display": "^5.3.1",
     "@fontsource/courier-prime": "^5.3.1",
     "@fontsource/public-sans": "^5.3.1",
+    "@google/genai": "^3.8.0",
     "@netlify/cache": "^4.2.2",
     "@netlify/database": "^2.0.4",
     "@netlify/functions": "^6.2.0"

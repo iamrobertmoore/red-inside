@@ -1,6 +1,6 @@
 {
   "demo-2026-11-02": {
-    "key": "d78ccf49b9444e36e57f0f33f5616308",
+    "key": "6f16d6bbfa7076580092356bb3034264",
     "analysis": {
       "redness": 52,
       "claimed": "green",
@@ -26,11 +26,16 @@
           "detail": "Being in line with the plan says nothing about the remaining 26 stories, which include 3DS, refunds and webhooks. These are probably the harder stories and are left until last."
         }
       ],
-      "honest": "We're broadly on track for 18 Dec, but 3DS only started this week and performance testing lands just before code freeze, so we'd welcome help protecting that week of contingency."
+      "honest": "We're broadly on track for 18 Dec, but 3DS only started this week and performance testing lands just before code freeze, so we'd welcome help protecting that week of contingency.",
+      "check": {
+        "verdict": "confirmed",
+        "note": "Booking performance testing for the week starting 30 November leaves just four days before the 4 December code freeze to identify and resolve issues.",
+        "model": "Gemini 3.8 Flash"
+      }
     }
   },
   "demo-2026-11-09": {
-    "key": "f2f56076c904ca10f0f514e9d6372130",
+    "key": "8f3c924279be1fc2063937aed2b50b34",
     "analysis": {
       "redness": 68,
       "claimed": "green",
@@ -56,11 +61,16 @@
           "detail": "With no renewal date, no fallback and the contingency week unmentioned, the claim of being on track is untested. Performance testing from 30 Nov also needs a working provider."
         }
       ],
-      "honest": "We are amber: sandbox access has lapsed so we are testing against a mock, and Priya, our 3DS lead, leaves on 20 Nov; we need the provider to renew credentials and to agree Priya's cover this week."
+      "honest": "We are amber: sandbox access has lapsed so we are testing against a mock, and Priya, our 3DS lead, leaves on 20 Nov; we need the provider to renew credentials and to agree Priya's cover this week.",
+      "check": {
+        "verdict": "confirmed",
+        "note": "The report presents Priya departing smoothly, yet 3DS progress slipped backwards to design agreed while code freeze remains set for 4 December.",
+        "model": "Gemini 3.8 Flash"
+      }
     }
   },
   "demo-2026-11-16": {
-    "key": "1cedab5774068f5bac80921b17d80170",
+    "key": "ac32e8f7942a88c1d5bbb66a9c9219ff",
     "analysis": {
       "redness": 74,
       "claimed": "green",
@@ -91,11 +101,16 @@
           "detail": "The remaining 13 stories include 3DS, refunds and webhooks, which are the hard ones. Pace slowed to 7 stories a week and the 'strong' label hides that the rest is the riskiest work."
         }
       ],
-      "honest": "We are amber: sandbox access is still not renewed so we are testing against a mock, 3DS now rests on Tom alone, and the performance test slot is unconfirmed; please help us escalate with the provider."
+      "honest": "We are amber: sandbox access is still not renewed so we are testing against a mock, 3DS now rests on Tom alone, and the performance test slot is unconfirmed; please help us escalate with the provider.",
+      "check": {
+        "verdict": "confirmed",
+        "note": "Sandbox credentials have lapsed for over a week, so relying on mocks obscures the risk that integration defects remain undetected before the approaching code freeze.",
+        "model": "Gemini 3.8 Flash"
+      }
     }
   },
   "demo-2026-11-23": {
-    "key": "ab1faa0e476f66591fed870f48ba3e4d",
+    "key": "4a68868ae2be9ce95011b09db30a4842",
     "analysis": {
       "redness": 82,
       "claimed": "green",
@@ -121,11 +136,16 @@
           "detail": "Code freeze slipped five days, yet go-live stayed put, so the contingency week has been used up. The report presents this as a favour to the team rather than as a slip."
         }
       ],
-      "honest": "We are amber: sandbox access has been missing for three weeks, seven payment stories and 3DS are unproven against the real provider, and we need the sponsor to escalate the renewal and secure the performance environment."
+      "honest": "We are amber: sandbox access has been missing for three weeks, seven payment stories and 3DS are unproven against the real provider, and we need the sponsor to escalate the renewal and secure the performance environment.",
+      "check": {
+        "verdict": "confirmed",
+        "note": "Sandbox access has been blocked since 9 November, directly stalling all remaining payment stories despite code freeze already slipping into December.",
+        "model": "Gemini 3.8 Flash"
+      }
     }
   },
   "demo-2026-11-30": {
-    "key": "07d402ef12ace66bb9e9a1e6c7641618",
+    "key": "b9e12406d675b24e893e14fa442d30a7",
     "analysis": {
       "redness": 80,
       "claimed": "green",
@@ -156,11 +176,16 @@
           "detail": "Story counts and the earlier 'one week of contingency' are no longer reported. The 53 of 60 figure is missing, so progress cannot be checked."
         }
       ],
-      "honest": "We are amber: sandbox is back but real responses differ from the mock, 3DS is barely started with one developer, and performance testing has no slot before freeze; we need extra 3DS capacity and a decision on go-live by Friday."
+      "honest": "We are amber: sandbox is back but real responses differ from the mock, 3DS is barely started with one developer, and performance testing has no slot before freeze; we need extra 3DS capacity and a decision on go-live by Friday.",
+      "check": {
+        "verdict": "confirmed",
+        "note": "Priya left Tom alone on 3DS weeks ago, leaving critical regulatory payment work unfinished right as code freeze looms on 9 December.",
+        "model": "Gemini 3.8 Flash"
+      }
     }
   },
   "demo-2026-12-07": {
-    "key": "cc7a1994f0a114805d23d510ee1d06f6",
+    "key": "55924069a05b7f6f43b08e864ba5b3b2",
     "analysis": {
       "redness": 82,
       "claimed": "green",
@@ -186,11 +211,16 @@
           "detail": "Confidence is asserted, not evidenced. The contingency week has vanished, 3DS has had little progress since Priya left, and the real provider was only reachable again a week ago."
         }
       ],
-      "honest": "We are amber: 3DS, refunds and webhooks are still unfinished, performance testing has no date and certification is 16 Dec, so 18 Dec is at risk; we need the environment this week and will confirm by Wednesday."
+      "honest": "We are amber: 3DS, refunds and webhooks are still unfinished, performance testing has no date and certification is 16 Dec, so 18 Dec is at risk; we need the environment this week and will confirm by Wednesday.",
+      "check": {
+        "verdict": "confirmed",
+        "note": "Performance testing has slipped repeatedly across reports and the quoted phrase conceals that it is currently unscheduled just one week before go-live.",
+        "model": "Gemini 3.8 Flash"
+      }
     }
   },
   "app-release": {
-    "key": "76c01126e983fee6841fad623db09abf",
+    "key": "e4cfda82e103c5cc9c4cfe0ef0cae228",
     "analysis": {
       "redness": 62,
       "claimed": "green",
@@ -216,11 +246,16 @@
           "detail": "The Friday 9am email depends on App Store review, which is outside the team's control and has no slack after a Thursday submission. Declaring no blockers ignores this."
         }
       ],
-      "honest": "We are green on features, but 8% of regression tests still fail and we have not confirmed why; we will triage them by Wednesday and need your agreement to hold Thursday's submission if any prove real."
+      "honest": "We are green on features, but 8% of regression tests still fail and we have not confirmed why; we will triage them by Wednesday and need your agreement to hold Thursday's submission if any prove real.",
+      "check": {
+        "verdict": "confirmed",
+        "note": "Assuming unconfirmed environment issues for eight percent of regression failures downplays the serious risk of submitting real defects to the App Store on Thursday.",
+        "model": "Gemini 3.8 Flash"
+      }
     }
   },
   "kitchen": {
-    "key": "f8ff9643d83df6cf900b09661a3d0538",
+    "key": "9abc8cf643adf4dfbd4a6790a6c289ec",
     "analysis": {
       "redness": 55,
       "claimed": "green",
@@ -241,11 +276,16 @@
           "detail": "Units arrive on the 21st with the fitter only pencilled in, and both sit behind the roof and beam. There is no slack or contingency for the Christmas finish."
         }
       ],
-      "honest": "We're aiming for a kitchen before Christmas, but the steel beam has no firm delivery date and the old drainage needs checking, so we'll confirm both this week and tell you if the roof start on the 14th moves."
+      "honest": "We're aiming for a kitchen before Christmas, but the steel beam has no firm delivery date and the old drainage needs checking, so we'll confirm both this week and tell you if the roof start on the 14th moves.",
+      "check": {
+        "verdict": "confirmed",
+        "note": "A vague delivery window of a fortnight for the steel beam clearly threatens the fixed roofing start date of the 14th.",
+        "model": "Gemini 3.8 Flash"
+      }
     }
   },
   "school-play": {
-    "key": "744c12b4fbf2aec288a535d792542ecf",
+    "key": "8102a7562a6afd1209b88c8b60ced309",
     "analysis": {
       "redness": 38,
       "claimed": "green",
@@ -271,11 +311,16 @@
           "detail": "A single dress rehearsal the day before leaves no slack if lines, costumes or tech are not ready. The hall is booked but no earlier rehearsals are mentioned."
         }
       ],
-      "honest": "We're on track for 17 December, but lines beyond Act 1 still need work, costume progress and lighting and sound are unconfirmed, so we'll share dates by Friday and would welcome more costume volunteers."
+      "honest": "We're on track for 17 December, but lines beyond Act 1 still need work, costume progress and lighting and sound are unconfirmed, so we'll share dates by Friday and would welcome more costume volunteers.",
+      "check": {
+        "verdict": "confirmed",
+        "note": "Noting that most cast members are only off-script for Act 1 glosses over the unaddressed readiness of later acts ahead of the fast-approaching performance date.",
+        "model": "Gemini 3.8 Flash"
+      }
     }
   },
   "crm-migration": {
-    "key": "35c22167abca0a891efedcf06e4f886d",
+    "key": "3438a1a5b5bff11e826d353b04e4b0a3",
     "analysis": {
       "redness": 66,
       "claimed": "green",
@@ -301,7 +346,12 @@
           "detail": "Needing to mention a support extension suggests the team doubts the date, and nothing says whether it is agreed, costed or sufficient."
         }
       ],
-      "honest": "We loaded 1.2 million records, but about 36,000 failed validation and reconciliation isn't built yet, so we're amber; we'll confirm an owner and date for both, and may need to extend the old licence."
+      "honest": "We loaded 1.2 million records, but about 36,000 failed validation and reconciliation isn't built yet, so we're amber; we'll confirm an owner and date for both, and may need to extend the old licence.",
+      "check": {
+        "verdict": "confirmed",
+        "note": "Writing reconciliation scripts after the migration while licences expire on 31 December masks the risk that data issues cannot be verified or resolved in time.",
+        "model": "Gemini 3.8 Flash"
+      }
     }
   }
 }

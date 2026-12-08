@@ -9,6 +9,11 @@
 <meta property="og:title" content="Red Inside">
 <meta property="og:description" content="Paste a status report. See what the cheerful wording hides, and get the honest sentence to send instead.">
 <meta property="og:type" content="website">
+<meta property="og:image" content="https://cool-lolly-9aaccd.netlify.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A green status report cut open: the hidden risk in large type on the red inside, and the honest sentence to send instead">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>
 <body>
@@ -69,13 +74,20 @@
           <span class="stamp stamp-red" id="stamp-inside">Inside 82</span>
         </div>
         <p class="sr-only" id="grade-text"></p>
-        <p class="field">Honest version</p>
+        <ol class="progress" id="progress" aria-label="Reading in progress"></ol>
+        <p class="field field-honest">Honest version</p>
         <blockquote class="honest" id="honest"></blockquote>
         <div class="tag-actions">
           <button type="button" class="btn btn-ink" id="copy">Copy the honest sentence</button>
           <button type="button" class="btn btn-quiet" id="more" aria-expanded="false" aria-controls="others"></button>
         </div>
+        <div class="check" id="check" hidden></div>
         <p class="tag-error" id="tag-error" role="alert" hidden></p>
+        <div class="tag-share" id="tag-share">
+          <button type="button" class="link-ink" id="slack">Copy for Slack</button>
+          <button type="button" class="link-ink" id="card">Save the share card</button>
+          <span class="share-note" id="share-note" aria-live="polite"></span>
+        </div>
         <p class="tag-credit" id="tag-credit"></p>
       </article>
 

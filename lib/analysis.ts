@@ -1,7 +1,11 @@
 // What a slice is, how a report gets into one, and how we check the model's answer.
 
 export const APP_NAME = "Red Inside";
+import type { Check } from "./check.ts";
+
 export const MODEL = "claude-sonnet-5-5";
+/** Bumped when the second reading changes, so cached slices are read again with it. */
+export const CHECK_VERSION = "gemini-3.8-flash/1";
 export const MIN_REPORT_CHARS = 60;
 export const MAX_REPORT_CHARS = 4000;
 export const MAX_RISKS = 4;
@@ -26,6 +30,8 @@ export interface Analysis {
   others: Risk[];
   /** The one honest sentence the team could send instead. */
   honest: string;
+  /** A second model's check of the headline risk, when it ran. */
+  check?: Check | null;
 }
 
 export type CleanResult = { ok: true; report: string } | { ok: false; error: string };
@@ -198,7 +204,7 @@ export function parseAnalysis(raw: unknown, report: string): Analysis | null {
 /** A stable key for a cleaned report and the history it was read with, so the same slice is never paid for twice. */
 export async function reportKey(report: string, previous: PreviousReport[] = []): Promise<string> {
   const history = [...previous].sort((a, b) => a.week.localeCompare(b.week)).slice(-MAX_PREVIOUS).map((p) => fold(p.report));
-  const bytes = new TextEncoder().encode([MODEL, EFFORT, fold(report), ...history].join("\n\u0000"));
+  const bytes = new TextEncoder().encode([MODEL, EFFORT, CHECK_VERSION, fold(report), ...history].join("\n\u0000"));
   const hash = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
 }

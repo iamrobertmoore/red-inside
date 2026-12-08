@@ -9,6 +9,7 @@ import "@fontsource/public-sans/400.css";
 import "@fontsource/public-sans/600.css";
 import "./styles.css";
 import { fleshSvg, skinSvg } from "./melon.ts";
+import { drawCard, shareCard, slackText } from "./share.ts";
 import { DEMO_NEXT, DEMO_PROJECT, DEMO_TEAM, DEMO_WEEKS, SAMPLES } from "./data/reports.ts";
 import precomputed from "./data/precomputed.json";
 import { type Analysis, type Risk, MAX_REPORT_CHARS, MIN_REPORT_CHARS, cleanReport } from "../../lib/analysis.ts";
@@ -35,6 +36,12 @@ interface Shown {
 type Mode = "view" | "editing" | "cutting" | "own";
 
 interface SliceResponse { key: string; report: string; analysis: Analysis; drift: number; cached: boolean }
+type SliceStage =
+  | { stage: "history"; weeks: number }
+  | { stage: "reading"; model: string; weeks: number }
+  | { stage: "checking"; model: string; title: string; quote: string }
+  | ({ stage: "done" } & SliceResponse)
+  | { stage: "error"; status: number; error: string };
 
 const DEMO_SLICES: Slice[] = DEMO_WEEKS.flatMap((w) => {
   const hit = pre[`demo-${w.week}`];
@@ -78,6 +85,11 @@ const honest = $("honest");
 const copyBtn = $<HTMLButtonElement>("copy");
 const moreBtn = $<HTMLButtonElement>("more");
 const tagError = $("tag-error");
+const progress = $("progress");
+const checkBox = $("check");
+const slackBtn = $<HTMLButtonElement>("slack");
+const cardBtn = $<HTMLButtonElement>("card");
+const shareNote = $("share-note");
 const ownBtn = $<HTMLButtonElement>("own");
 const cutBtn = $<HTMLButtonElement>("cut");
 const cancelBtn = $<HTMLButtonElement>("cancel");
@@ -127,16 +139,66 @@ async function api<T>(url: string, body?: unknown): Promise<{ ok: true; data: T 
     } catch {
       // the rate limiter and the CDN can answer with plain text
     }
-    if (!res.ok) {
-      const fallback = res.status === 429
-        ? "That is a lot of slicing in one minute. Wait a moment and try again."
-        : "Something went wrong on our side. Try again in a moment.";
-      const message = (data as { error?: unknown } | null)?.error;
-      return { ok: false, status: res.status, error: typeof message === "string" ? message : fallback };
-    }
+    if (!res.ok) return failure(res.status, data);
     return { ok: true, data: data as T };
   } catch {
-    return { ok: false, status: 0, error: "That did not reach the server. Check your connection and try again." };
+    return { ok: false, status: 0, error: OFFLINE };
+  }
+}
+
+const OFFLINE = "That did not reach the server. Check your connection and try again.";
+
+function failure(status: number, data: unknown): { ok: false; status: number; error: string } {
+  const fallback = status === 429
+    ? "That is a lot of slicing in one minute. Wait a moment and try again."
+    : "Something went wrong on our side. Try again in a moment.";
+  const message = (data as { error?: unknown } | null)?.error;
+  return { ok: false, status, error: typeof message === "string" ? message : fallback };
+}
+
+/** POST /api/slice, reporting each stage of the reading as the function streams it. */
+async function sliceLive(body: unknown, onStage: (s: SliceStage) => void): Promise<{ ok: true; data: SliceResponse } | { ok: false; status: number; error: string }> {
+  try {
+    const res = await fetch("/api/slice", {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/x-ndjson" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok || !res.body || !(res.headers.get("content-type") ?? "").includes("ndjson")) {
+      let data: unknown = null;
+      try {
+        data = await res.json();
+      } catch {
+        // the rate limiter answers with plain text
+      }
+      return res.ok ? { ok: true, data: data as SliceResponse } : failure(res.status, data);
+    }
+    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer = "";
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (value) buffer += value;
+      let nl: number;
+      while ((nl = buffer.indexOf("\n")) >= 0) {
+        const line = buffer.slice(0, nl).trim();
+        buffer = buffer.slice(nl + 1);
+        if (!line) continue;
+        const ev = JSON.parse(line) as SliceStage;
+        if (ev.stage === "done") {
+          const { stage: _s, ...data } = ev;
+          return { ok: true, data };
+        }
+        if (ev.stage === "error") {
+          if (ev.status > 0) return { ok: false, status: ev.status, error: ev.error };
+          continue;
+        }
+        onStage(ev);
+      }
+      if (done) break;
+    }
+    return failure(502, null);
+  } catch {
+    return { ok: false, status: 0, error: OFFLINE };
   }
 }
 
@@ -270,6 +332,8 @@ function show(s: Shown, delay = 380) {
   gradeText.textContent = `Reported ${a.claimed}. Inside, it reads ${a.redness}% red: how much risk the wording hides. The sharpest risk: ${a.headline.title}.`;
   tagCredit.textContent = s.credit;
   honest.textContent = a.honest;
+  setCheck(a);
+  shareNote.textContent = "";
   copyBtn.hidden = false;
   copyBtn.textContent = "Copy the honest sentence";
   delete copyBtn.dataset.done;
@@ -289,6 +353,26 @@ function show(s: Shown, delay = 380) {
   playCut(delay);
 }
 
+const VERDICT = {
+  confirmed: "Confirmed",
+  partly: "Partly confirmed",
+  disputed: "Disputed",
+} as const;
+
+/** The second model's verdict on the sharpest risk, stamped under the honest sentence. */
+function setCheck(a: Analysis) {
+  const c = a.check;
+  checkBox.hidden = !c;
+  if (!c) return;
+  checkBox.dataset.verdict = c.verdict;
+  checkBox.innerHTML = `<p class="field">Second reading, ${esc(c.model)}</p><p class="check-line"><span class="check-verdict">${VERDICT[c.verdict]}</span> ${esc(c.note)}</p>`;
+}
+
+/** Who read it, for the credit line: both models when the check ran. */
+function readBy(a: Analysis): string {
+  return a.check ? `Read by Claude Sonnet and checked by ${a.check.model}, both through Netlify AI Gateway` : "Read by Claude Sonnet through Netlify AI Gateway";
+}
+
 function setOthers(open: boolean) {
   others.hidden = !open;
   moreBtn.setAttribute("aria-expanded", String(open));
@@ -306,8 +390,8 @@ function demoWeek(week: string): Shown | null {
     analysis: slice.analysis,
     source: week,
     credit: live
-      ? `Read live by Claude Sonnet through Netlify AI Gateway, with the ${inWords(live.drift)} weeks before it from Netlify Database. Not saved.`
-      : "Read by Claude Sonnet through Netlify AI Gateway, with the weeks before it. Kept in Netlify Database.",
+      ? `${readBy(slice.analysis)}, live just now, with the ${inWords(live.drift)} weeks before it from Netlify Database. Not saved.`
+      : `${readBy(slice.analysis)}, with the weeks before it. Kept in Netlify Database.`,
   };
 }
 
@@ -319,7 +403,7 @@ function boardWeek(board: Board, slice: Slice): Shown {
     report: slice.report,
     analysis: slice.analysis,
     source: slice.week,
-    credit: "Read by Claude Sonnet through Netlify AI Gateway. Kept on this row in Netlify Database.",
+    credit: `${readBy(slice.analysis)}. Kept on this row in Netlify Database.`,
   };
 }
 
@@ -332,7 +416,7 @@ function showSample(id: string) {
   const sample = SAMPLES.find((s) => s.id === id);
   const hit = pre[id];
   if (!sample || !hit) return;
-  show({ lot: [sample.label, sample.kind], sample: true, kind: sample.kind, report: sample.report, analysis: hit.analysis, source: id, credit: "Read by Claude Sonnet through Netlify AI Gateway and saved, so the sample costs nothing to show." });
+  show({ lot: [sample.label, sample.kind], sample: true, kind: sample.kind, report: sample.report, analysis: hit.analysis, source: id, credit: `${readBy(hit.analysis)}, and saved, so the sample costs nothing to show.` });
 }
 
 // ---------- crates ----------
@@ -448,15 +532,76 @@ function updateCount() {
 }
 
 /** The tag while a reading is under way. */
-function waitingTag(lot: string, note: string) {
+function waitingTag(lot: string) {
   tagLot.innerHTML = lot;
   stampClaimed.textContent = "Awaiting inspection";
   stampClaimed.style.color = "var(--ink-soft)";
   gradeText.textContent = "";
-  honest.textContent = note;
+  honest.textContent = "";
   copyBtn.hidden = true;
   moreBtn.hidden = true;
+  checkBox.hidden = true;
   tagError.hidden = true;
+}
+
+// ---------- the reading, step by step ----------
+
+type StepState = "todo" | "now" | "done";
+interface Step { id: string; text: string; state: StepState }
+let steps: Step[] = [];
+let stepClock = 0;
+let stepStarted = 0;
+
+function drawSteps() {
+  const secs = Math.floor((Date.now() - stepStarted) / 1000);
+  progress.innerHTML = steps
+    .map((st) => `<li data-state="${st.state}"><span class="step-mark" aria-hidden="true"></span><span>${st.text}${st.state === "now" && secs > 0 ? ` <span class="step-time">${secs}s</span>` : ""}</span></li>`)
+    .join("");
+}
+
+function step(id: string, state: StepState, text?: string) {
+  const st = steps.find((x) => x.id === id);
+  if (!st) return;
+  if (state === "now") {
+    for (const x of steps) if (x.state === "now") x.state = "done";
+    stepStarted = Date.now();
+  }
+  st.state = state;
+  if (text) st.text = text;
+  drawSteps();
+}
+
+/** Start the visible checklist for one reading. */
+function startSteps(weeks: "board" | "demo" | null) {
+  steps = [
+    ...(weeks ? [{ id: "history", text: "Fetching the earlier weeks from Netlify Database", state: "now" as StepState }] : []),
+    { id: "reading", text: "Claude Sonnet 5.5 reads it through Netlify AI Gateway", state: (weeks ? "todo" : "now") as StepState },
+    { id: "checking", text: "Gemini 3.8 Flash checks the sharpest risk against the report", state: "todo" },
+    { id: "cut", text: "Cut it open", state: "todo" },
+  ];
+  stepStarted = Date.now();
+  clearInterval(stepClock);
+  stepClock = window.setInterval(drawSteps, 1000);
+  drawSteps();
+}
+
+function stopSteps() {
+  clearInterval(stepClock);
+}
+
+/** Move the checklist on as the function reports each stage, and mark the phrase it found while the check runs. */
+function onStage(ev: SliceStage, report: string, kind: string) {
+  if (ev.stage === "history") {
+    step("history", "done", ev.weeks ? `Fetched ${inWords(ev.weeks)} earlier week${ev.weeks === 1 ? "" : "s"} from Netlify Database` : "No earlier weeks on the row yet");
+  } else if (ev.stage === "reading") {
+    step("reading", "now", `${esc(ev.model)} reads it through Netlify AI Gateway${ev.weeks ? `, with the ${inWords(ev.weeks)} weeks before it` : ""}`);
+  } else if (ev.stage === "checking") {
+    step("reading", "done", `Claude Sonnet 5.5 found: <b>${esc(ev.title)}</b>`);
+    step("checking", "now", `${esc(ev.model)} checks that against the report`);
+    const draft: Analysis = { redness: 0, claimed: "green", headline: { title: ev.title, quote: ev.quote, detail: "" }, others: [], honest: "" };
+    setLabel(kind, "inspecting", "var(--ink-soft)", report, draft);
+    stage.dataset.found = "true";
+  }
 }
 
 async function cutNextWeek() {
@@ -467,10 +612,12 @@ async function cutNextWeek() {
   nextBtn.textContent = "Reading it with the five weeks before it";
   setLabel("Weekly status", "inspecting", "var(--ink-soft)", DEMO_NEXT.report);
   setPhase("cutting", true);
-  waitingTag(`<b>${esc(DEMO_TEAM)}</b> · ${esc(DEMO_PROJECT)}, ${esc(weekLabel(DEMO_NEXT.week))} <span class="sample">Sample</span>`,
-    "Reading go-live week with the five weeks before it, fetched from Netlify Database.");
+  waitingTag(`<b>${esc(DEMO_TEAM)}</b> · ${esc(DEMO_PROJECT)}, ${esc(weekLabel(DEMO_NEXT.week))} <span class="sample">Sample</span>`);
+  startSteps("demo");
   stage.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
-  const res = await api<SliceResponse>("/api/slice", { report: DEMO_NEXT.report, board: DEMO_BOARD_ID, week: DEMO_NEXT.week });
+  const res = await sliceLive({ report: DEMO_NEXT.report, board: DEMO_BOARD_ID, week: DEMO_NEXT.week }, (ev) => onStage(ev, DEMO_NEXT.report, "Weekly status"));
+  stopSteps();
+  delete stage.dataset.found;
   nextBtn.disabled = false;
   nextBtn.textContent = "Cut next week's report live";
   if (!res.ok) {
@@ -495,6 +642,7 @@ function startPaste() {
   honest.textContent = "The honest sentence appears here, ready to copy.";
   copyBtn.hidden = true;
   moreBtn.hidden = true;
+  checkBox.hidden = true;
   pasteWeekWrap.hidden = !state.board;
   textarea.focus();
 }
@@ -506,14 +654,19 @@ async function cutOwn() {
     return;
   }
   setMode("cutting");
-  setLabel(state.board ? "Weekly status" : "Your report", "inspecting", "var(--ink-soft)", clean.report);
+  const kind = state.board ? "Weekly status" : "Your report";
+  setLabel(kind, "inspecting", "var(--ink-soft)", clean.report);
   setPhase("cutting");
+  waitingTag(`<b>${esc(state.board ? state.board.team : "Your report")}</b> · being read now`);
+  startSteps(state.board ? "board" : null);
   const body: Record<string, string> = { report: clean.report };
   if (state.board) {
     body.board = state.board.id;
     body.week = pasteWeek.value;
   }
-  const res = await api<SliceResponse>("/api/slice", body);
+  const res = await sliceLive(body, (ev) => onStage(ev, clean.report, kind));
+  stopSteps();
+  delete stage.dataset.found;
   if (!res.ok) {
     setMode("editing");
     setPhase("editing", true);
@@ -535,7 +688,7 @@ async function cutOwn() {
       report,
       analysis,
       source: "own",
-      credit: state.board ? `Read by Claude Sonnet through Netlify AI Gateway just now, with ${drift ? `${inWords(drift)} earlier week${drift === 1 ? "" : "s"} from Netlify Database` : "no earlier weeks on the row yet"}.` : "Read by Claude Sonnet through Netlify AI Gateway just now.",
+      credit: state.board ? `${readBy(analysis)}, just now, with ${drift ? `${inWords(drift)} earlier week${drift === 1 ? "" : "s"} from Netlify Database` : "no earlier weeks on the row yet"}.` : `${readBy(analysis)}, just now.`,
       drift,
     },
     120,
@@ -601,6 +754,48 @@ moreBtn.addEventListener("click", () => {
   const open = Boolean(others.hidden);
   setOthers(open);
   if (open) others.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "nearest" });
+});
+
+const SITE = "https://cool-lolly-9aaccd.netlify.app";
+
+function shareInput() {
+  const s = state.current;
+  if (!s) return null;
+  // A saved row links to itself; anything else links to the site.
+  const url = state.board && s.source !== "own" ? `${SITE}/b/${state.board.id}` : SITE;
+  return { lot: s.lot, analysis: s.analysis, sample: s.sample, url };
+}
+
+function note(text: string) {
+  shareNote.textContent = text;
+  window.setTimeout(() => {
+    if (shareNote.textContent === text) shareNote.textContent = "";
+  }, 3200);
+}
+
+slackBtn.addEventListener("click", async () => {
+  const input = shareInput();
+  if (!input) return;
+  try {
+    await navigator.clipboard.writeText(slackText(input));
+    note("Copied. Paste it into Slack.");
+  } catch {
+    note("Your browser blocked copying. Try the honest sentence button.");
+  }
+});
+
+cardBtn.addEventListener("click", async () => {
+  const input = shareInput();
+  if (!input) return;
+  cardBtn.disabled = true;
+  try {
+    const slug = input.analysis.headline.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48).replace(/-[^-]*$/, "");
+    const how = await shareCard(input, `red-inside-${slug}.png`);
+    if (how === "saved") note("Saved the card as a PNG.");
+  } catch {
+    note("Could not draw the card in this browser.");
+  }
+  cardBtn.disabled = false;
 });
 
 // ---------- keep: start a row, or add this week to one ----------
@@ -740,8 +935,22 @@ function start() {
   startHome();
 }
 
+/** "/?card" shows only the demo's share card, at its real size: the source of og.png. */
+function startCard() {
+  const latest = DEMO_SLICES[DEMO_SLICES.length - 1];
+  const shown = latest && demoWeek(latest.week);
+  if (!shown) return;
+  void drawCard({ lot: shown.lot, analysis: shown.analysis, sample: true, url: SITE }).then((c) => {
+    document.body.replaceChildren(c);
+    document.body.style.cssText = "margin:0;background:#123b1f";
+  });
+}
+
 // Measure the risk only once the display face is in, so the fit is right first time.
-Promise.race([
-  document.fonts.load('800 48px "Big Shoulders Display"'),
-  new Promise((r) => setTimeout(r, 500)),
-]).finally(start);
+if (location.search === "?card") startCard();
+else {
+  Promise.race([
+    document.fonts.load('800 48px "Big Shoulders Display"'),
+    new Promise((r) => setTimeout(r, 500)),
+  ]).finally(start);
+}

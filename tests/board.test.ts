@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanName, fleshColour, isBoardId, newBoardId, orderSlices, trend, weekLabel, weekOf, type Slice } from "../lib/board.ts";
+import { boardIdFromPath, cleanName, fleshColour, isBoardId, newBoardId, orderSlices, trend, weekLabel, weekOf, type Slice } from "../lib/board.ts";
 
 const slice = (week: string, redness: number): Slice => ({
   week, report: "r", analysis: { redness, claimed: "green", headline: { title: "t", quote: "", detail: "" }, others: [], honest: "h" },
@@ -22,6 +22,17 @@ describe("board ids and names", () => {
     expect(isBoardId("demo")).toBe(true);
     expect(isBoardId("../etc/passwd")).toBe(false);
     expect(isBoardId("ABCDEFGHJKMN")).toBe(false);
+  });
+  it("reads the board id from the path, including the demo board", () => {
+    expect(boardIdFromPath("/api/boards")).toEqual({ id: undefined });
+    expect(boardIdFromPath("/api/boards/")).toEqual({ id: undefined });
+    expect(boardIdFromPath("/api/boards/demo")).toEqual({ id: "demo" });
+    expect(boardIdFromPath("/api/boards/q3gkdbzjzk5a/")).toEqual({ id: "q3gkdbzjzk5a" });
+    expect(isBoardId(boardIdFromPath("/api/boards/..%2Fx")!.id!)).toBe(false);
+  });
+  it("refuses paths that are not exactly a board route", () => {
+    expect(boardIdFromPath("/api/boards/demo/index.html")).toBeNull();
+    expect(boardIdFromPath("/api/boardsx")).toBeNull();
   });
   it("cleans names and falls back", () => {
     expect(cleanName("  <b>Payments</b>   squad ", "x")).toBe("bPayments/b squad");

@@ -42,6 +42,13 @@ export function isBoardId(id: string): boolean {
   return id === DEMO_BOARD_ID || /^[2-9a-hjkmnp-z]{12}$/.test(id);
 }
 
+/** "/api/boards" -> { id: undefined }, "/api/boards/<id>" -> { id }, anything else -> null. */
+export function boardIdFromPath(pathname: string): { id: string | undefined } | null {
+  const m = pathname.match(/^\/api\/boards(?:\/([^/]+))?\/?$/);
+  if (!m) return null;
+  return { id: m[1] ? decodeURIComponent(m[1]) : undefined };
+}
+
 export function cleanName(v: unknown, fallback: string): string {
   if (typeof v !== "string") return fallback;
   const s = v.replace(/[\u0000-\u001f\u007f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, MAX_NAME_CHARS);

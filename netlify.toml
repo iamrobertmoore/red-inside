@@ -4,3 +4,15 @@
 
 [build.environment]
   NODE_VERSION = "22"
+
+[dev]
+  framework = "#custom"
+  command = "vite --port 5199 --strictPort"
+  targetPort = 5199
+  port = 8899
+
+# Team boards are client-rendered from the same page.
+[[redirects]]
+  from = "/b/*"
+  to = "/index.html"
+  status = 200

@@ -3,8 +3,8 @@
 // POST /api/boards/:id { key, week? }        -> adds or replaces a week's slice
 // Slices are only ever made from analyses the server produced (looked up by key), never from client JSON.
 import { purgeCache } from "@netlify/cache";
-import type { Config, Context } from "@netlify/functions";
-import { DEMO_BOARD_ID, MAX_SLICES_PER_BOARD, cleanName, isBoardId, newBoardId, weekOf } from "../../lib/board.ts";
+import type { Config } from "@netlify/functions";
+import { DEMO_BOARD_ID, MAX_SLICES_PER_BOARD, boardIdFromPath, cleanName, isBoardId, newBoardId, weekOf } from "../../lib/board.ts";
 import { cachedAnalysis, detail, json, loadBoard, query } from "../../lib/server.ts";
 
 const tag = (id: string) => `board-${id}`;
@@ -32,9 +32,10 @@ async function addSlice(id: string, key: unknown, week: string): Promise<Respons
   return null;
 }
 
-export default async (req: Request, context: Context) => {
-  const id = context.params.id;
-  if (id !== undefined && !isBoardId(id)) return json({ error: "No such board." }, 404);
+export default async (req: Request) => {
+  const route = boardIdFromPath(new URL(req.url).pathname);
+  const id = route?.id;
+  if (!route || (id !== undefined && !isBoardId(id))) return json({ error: "No such board." }, 404);
 
   try {
     if (req.method === "GET") {

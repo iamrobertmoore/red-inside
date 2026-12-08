@@ -3,10 +3,130 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Red Inside</title>
+<title>Red Inside · green outside, red inside</title>
+<meta name="description" content="Paste a status report. See what the cheerful wording hides, and get the honest sentence to send instead.">
+<meta name="theme-color" content="#123b1f">
+<meta property="og:title" content="Red Inside">
+<meta property="og:description" content="Paste a status report. See what the cheerful wording hides, and get the honest sentence to send instead.">
+<meta property="og:type" content="website">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>
 <body>
-<main id="app"></main>
+<svg class="defs" aria-hidden="true" focusable="false">
+  <filter id="ink" x="-5%" y="-10%" width="110%" height="120%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="n"/>
+    <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.5 1.55" result="holes"/>
+    <feComposite in="SourceGraphic" in2="holes" operator="in" result="speckled"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="1" seed="3" result="w"/>
+    <feDisplacementMap in="speckled" in2="w" scale="2.2"/>
+  </filter>
+</svg>
+
+<header class="bar">
+  <a class="mark" href="/" aria-label="Red Inside, home">RED INSIDE</a>
+  <p class="bar-note">Inspection for status reports</p>
+</header>
+
+<main>
+  <section class="bench" aria-labelledby="hook">
+    <div class="stage-wrap">
+      <div class="stage" id="stage" data-phase="whole">
+        <div class="flesh" aria-hidden="true"></div>
+        <div class="inside" id="inside">
+          <h2 class="risk" id="risk"></h2>
+          <p class="hidden-in" id="hidden-in"></p>
+        </div>
+        <div class="skin skin-a" aria-hidden="true"></div>
+        <div class="skin skin-b" aria-hidden="true"></div>
+        <svg class="knife" viewBox="0 0 700 500" preserveAspectRatio="none" aria-hidden="true">
+          <line x1="-20" y1="318" x2="720" y2="182" pathLength="1"/>
+        </svg>
+        <form class="paste" id="paste" hidden>
+          <div class="paste-head">
+            <label for="report" class="paste-label">Paste a status report</label>
+            <label class="paste-week" id="paste-week-wrap" hidden>Week <select id="paste-week"></select></label>
+          </div>
+          <textarea id="report" name="report" spellcheck="false" maxlength="4000"
+            placeholder="Overall: GREEN. Great progress this week..."></textarea>
+          <p class="paste-count" id="paste-count" aria-live="polite"></p>
+        </form>
+      </div>
+      <div class="crates" role="group" aria-label="Other sample reports">
+        <span class="crates-label">Other crates</span>
+        <div class="crate-row" id="crates"></div>
+      </div>
+    </div>
+
+    <div class="column">
+      <h1 id="hook">Green outside.<br>Red inside.</h1>
+      <p class="lede" id="lede">Paste a status report. See what the cheerful wording hides, and get the honest sentence to send instead.</p>
+
+      <article class="tag" id="tag" aria-live="polite">
+        <span class="eyelet" aria-hidden="true"></span>
+        <p class="tag-lot" id="tag-lot"></p>
+        <div class="stamps" aria-hidden="true">
+          <span class="stamp stamp-green" id="stamp-claimed">Reported green</span>
+          <span class="stamp stamp-red" id="stamp-inside">Inside 82</span>
+        </div>
+        <p class="sr-only" id="grade-text"></p>
+        <p class="field">Honest version</p>
+        <blockquote class="honest" id="honest"></blockquote>
+        <div class="tag-actions">
+          <button type="button" class="btn btn-ink" id="copy">Copy the honest sentence</button>
+          <button type="button" class="btn btn-quiet" id="more" aria-expanded="false" aria-controls="others"></button>
+        </div>
+        <p class="tag-error" id="tag-error" role="alert" hidden></p>
+      </article>
+
+      <div class="actions" id="actions">
+        <button type="button" class="btn btn-flesh" id="own">Paste your own report</button>
+        <button type="button" class="btn btn-flesh" id="cut" hidden>Cut it open</button>
+        <button type="button" class="btn btn-line" id="cancel" hidden>Back to the sample</button>
+      </div>
+
+      <form class="keep" id="keep" hidden>
+        <p class="keep-title" id="keep-title">Keep this on a team row</p>
+        <p class="keep-note" id="keep-note">Each week you add is read with the weeks before it, so slipped dates and quiet risks show up.</p>
+        <div class="keep-fields" id="keep-new">
+          <label>Team <input name="team" maxlength="60" placeholder="Payments squad" autocomplete="off"></label>
+          <label>Project <input name="project" maxlength="60" placeholder="Checkout rebuild" autocomplete="off"></label>
+        </div>
+        <label class="keep-week" id="keep-week-wrap">Week <select name="week" id="keep-week"></select></label>
+        <button type="submit" class="btn btn-ink" id="keep-go">Start the row</button>
+        <p class="keep-error" id="keep-error" role="alert" hidden></p>
+      </form>
+    </div>
+  </section>
+
+  <section class="others" id="others" hidden aria-label="More risks found inside">
+    <ol class="others-list" id="others-list"></ol>
+  </section>
+
+  <section class="row-section" aria-labelledby="row-title">
+    <svg class="cut-rule" viewBox="0 0 1200 40" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="34" x2="1200" y2="6"/></svg>
+    <div class="row-head">
+      <h2 id="row-title">Graded green six weeks running</h2>
+      <p class="row-sub" id="row-sub"></p>
+    </div>
+    <ol class="row" id="row"></ol>
+    <p class="row-foot" id="row-foot"></p>
+  </section>
+
+  <section class="how" aria-labelledby="how-title">
+    <svg class="cut-rule" viewBox="0 0 1200 40" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="34" x2="1200" y2="6"/></svg>
+    <h2 id="how-title">How the cut works</h2>
+    <div class="how-body">
+      <p><strong>The reading.</strong> Claude Sonnet reads your report through Netlify AI Gateway the way an experienced delivery lead would. It names the one risk a sponsor would most want to know today, quotes the exact phrase that hides it, and writes one kind, specific sentence you could send instead.</p>
+      <p><strong>The row.</strong> Netlify Database keeps your team's row, one slice a week. Each new week is read with up to five weeks before it, so it catches what a single report cannot: a date that moved twice, an item that has been "expected soon" for a month, a risk that disappeared without being closed.</p>
+      <p><strong>The small print.</strong> Reports are 60 to 4,000 characters. Pasted reports you do not save are deleted after two days; rows live at a private link. Please don't paste anything confidential. The samples and the Fernhill team are invented.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>Red Inside · built for Netlify Unwrapped 2026 by Robert Moore</p>
+</footer>
+
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

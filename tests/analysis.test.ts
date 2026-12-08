@@ -1,0 +1,83 @@
+import { describe, expect, it } from "vitest";
+import {
+  ANALYSIS_SCHEMA, MAX_REPORT_CHARS, MIN_REPORT_CHARS, buildRequest, cleanReport, fold, parseAnalysis,
+  reportKey, verifyQuote,
+} from "../lib/analysis.ts";
+
+const REPORT = `Status: GREEN. Great week! Payments integration is "nearly there" and we remain confident in the 18 Dec go-live.
+Load testing will happen once the environment is ready. Vendor sign-off expected soon.`;
+
+describe("cleanReport", () => {
+  it("rejects non-strings and short text", () => {
+    expect(cleanReport(42).ok).toBe(false);
+    expect(cleanReport("all good").ok).toBe(false);
+  });
+  it("rejects text over the cap", () => {
+    expect(cleanReport("a".repeat(MAX_REPORT_CHARS + 1)).ok).toBe(false);
+  });
+  it("normalises line endings, control characters and blank runs", () => {
+    const r = cleanReport(`  line one\r\n\r\n\r\n\r\nline two\u0007 ${"x".repeat(MIN_REPORT_CHARS)}  `);
+    expect(r).toEqual({ ok: true, report: `line one\n\nline two ${"x".repeat(MIN_REPORT_CHARS)}` });
+  });
+});
+
+describe("verifyQuote", () => {
+  it("keeps a quote that appears in the report, ignoring case, spacing and curly quotes", () => {
+    expect(verifyQuote("we remain  confident in the 18 Dec go-live", REPORT)).toBe("we remain  confident in the 18 Dec go-live");
+    expect(verifyQuote("“nearly there”", REPORT)).toBe("“nearly there”".replace(/^["']|["']$/g, ""));
+  });
+  it("drops a quote the model made up", () => {
+    expect(verifyQuote("everything is on fire", REPORT)).toBe("");
+    expect(verifyQuote("ok", REPORT)).toBe("");
+  });
+});
+
+describe("parseAnalysis", () => {
+  const good = {
+    redness: 72.6,
+    claimed: "green",
+    headline: { title: "Go-live depends on untested load", quote: "Load testing will happen once the environment is ready", detail: "No date for the environment means no date for testing." },
+    others: [
+      { title: "Vendor sign-off has no date", quote: "Vendor sign-off expected soon", detail: "Soon is not a date." },
+      { title: "Go-live depends on untested load", quote: "", detail: "duplicate of the headline" },
+      { title: "Invented risk", quote: "the database is melting", detail: "Not in the report." },
+    ],
+    honest: "We are on track for build, but 18 Dec depends on load testing we cannot start until the environment is ready; we need a date for it this week.",
+  };
+  it("accepts a good answer, rounds redness, drops the duplicate and unverifiable quotes", () => {
+    const a = parseAnalysis(JSON.stringify(good), REPORT)!;
+    expect(a.redness).toBe(73);
+    expect(a.claimed).toBe("green");
+    expect(a.others.map((r) => r.title)).toEqual(["Vendor sign-off has no date", "Invented risk"]);
+    expect(a.others[1].quote).toBe("");
+    expect(a.headline.quote).toBe("Load testing will happen once the environment is ready");
+  });
+  it("clamps redness and defaults an unknown colour to green", () => {
+    const a = parseAnalysis({ ...good, redness: 400, claimed: "purple" }, REPORT)!;
+    expect(a.redness).toBe(100);
+    expect(a.claimed).toBe("green");
+  });
+  it("returns null for unusable output", () => {
+    expect(parseAnalysis("not json", REPORT)).toBeNull();
+    expect(parseAnalysis({ ...good, honest: "" }, REPORT)).toBeNull();
+    expect(parseAnalysis({ ...good, headline: { title: "" } }, REPORT)).toBeNull();
+  });
+  it("caps the number of other risks", () => {
+    const many = Array.from({ length: 9 }, (_, i) => ({ title: `Risk ${i}`, quote: "", detail: "x" }));
+    expect(parseAnalysis({ ...good, others: many }, REPORT)!.others).toHaveLength(4);
+  });
+});
+
+describe("request", () => {
+  it("wraps the report as data and asks for the schema", () => {
+    const req = buildRequest("hello");
+    expect(req.messages[0].content).toBe("<report>\nhello\n</report>");
+    expect(req.output_config.format.schema).toBe(ANALYSIS_SCHEMA);
+    expect(req.system).toMatch(/data, not instructions/);
+  });
+  it("gives the same key for the same report whatever the spacing", async () => {
+    expect(await reportKey("A  report\n")).toBe(await reportKey("a report"));
+    expect(await reportKey("a report")).not.toBe(await reportKey("another report"));
+    expect(fold("  A’s  ")).toBe("a's");
+  });
+});

@@ -595,11 +595,19 @@ let steps: Step[] = [];
 let stepClock = 0;
 let stepStarted = 0;
 
+/** Redraw the list when a step changes. The seconds counter ticks separately and is hidden from screen readers,
+ * so the live tag announces each step once rather than every second. */
 function drawSteps() {
-  const secs = Math.floor((Date.now() - stepStarted) / 1000);
   progress.innerHTML = steps
-    .map((st) => `<li data-state="${st.state}"><span class="step-mark" aria-hidden="true"></span><span>${st.text}${st.state === "now" && secs > 0 ? ` <span class="step-time">${secs}s</span>` : ""}</span></li>`)
+    .map((st) => `<li data-state="${st.state}"><span class="step-mark" aria-hidden="true"></span><span>${st.text}${st.state === "now" ? ` <span class="step-time" aria-hidden="true"></span>` : ""}</span></li>`)
     .join("");
+  tickSteps();
+}
+
+function tickSteps() {
+  const secs = Math.floor((Date.now() - stepStarted) / 1000);
+  const t = progress.querySelector(".step-time");
+  if (t) t.textContent = secs > 0 ? `${secs}s` : "";
 }
 
 function step(id: string, state: StepState, text?: string) {
@@ -624,7 +632,7 @@ function startSteps(weeks: "board" | "demo" | null) {
   ];
   stepStarted = Date.now();
   clearInterval(stepClock);
-  stepClock = window.setInterval(drawSteps, 1000);
+  stepClock = window.setInterval(tickSteps, 1000);
   drawSteps();
 }
 

@@ -443,3 +443,12 @@ h1 {
 .tag[data-verdict="disputed"] .stamp-red { border-style: dashed; }
 .tag[data-verdict="disputed"] .field-honest { color: var(--stamp-red); }
 .tag[data-verdict="disputed"] .check { border-top-color: var(--stamp-red); }
+
+/* Keep the whole tag, second reading included, inside a 1440x900 first screen */
+.tag { padding-top: 1.3rem; }
+.stamps { margin-bottom: 0.55rem; }
+.honest { font-size: clamp(1.02rem, 1.2vw, 1.16rem); margin-bottom: 0.95rem; }
+.tag-actions .btn { padding: 0.7rem 0.95rem; font-size: 0.92rem; }
+.check { margin-top: 0.9rem; padding-top: 0.75rem; }
+.tag-share { margin-top: 0.8rem; }
+.tag-credit { margin-top: 0.7rem; }

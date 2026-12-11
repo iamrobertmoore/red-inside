@@ -452,3 +452,16 @@ h1 {
 .check { margin-top: 0.9rem; padding-top: 0.75rem; }
 .tag-share { margin-top: 0.8rem; }
 .tag-credit { margin-top: 0.7rem; }
+
+/* Plain-code evidence from the saved weeks, on the tag */
+.drift-line { margin: -0.45rem 0 0.85rem 0.9rem; font: 400 0.76rem/1.4 var(--type); color: var(--ink); opacity: 0; }
+.drift-line a { color: var(--stamp-red); font-weight: 700; white-space: nowrap; }
+.tag[data-phase="cut"] .drift-line { animation: fade-in 0.3s ease-out 1.6s forwards; }
+.tag[data-phase="whole"] .drift-line { visibility: hidden; }
+.tag[data-phase="editing"] .drift-line, .tag[data-phase="cutting"] .drift-line { display: none; }
+@media (prefers-reduced-motion: reduce) { .drift-line { opacity: 1; } }
+.tag-credit { margin: 0.65rem 0 0 0.9rem; }
+.tag-share { margin-top: 0.55rem; }
+.prefill { font-size: 0.85rem; }
+.stage-wrap { padding-top: 9%; }
+.lede { max-width: 44ch; }

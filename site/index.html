@@ -29,7 +29,7 @@
 
 <header class="bar">
   <a class="mark" href="/" aria-label="Red Inside, home">RED INSIDE</a>
-  <p class="bar-note">Inspection for status reports</p>
+  <p class="bar-note">Two models through Netlify AI Gateway · weekly rows in Netlify Database</p>
 </header>
 
 <main>
@@ -49,6 +49,7 @@
         <form class="paste" id="paste" hidden>
           <div class="paste-head">
             <label for="report" class="paste-label">Paste a status report</label>
+            <button type="button" class="link-ink prefill" id="prefill" hidden>Start from the sample report</button>
             <label class="paste-week" id="paste-week-wrap" hidden>Week <select id="paste-week"></select></label>
           </div>
           <textarea id="report" name="report" spellcheck="false" maxlength="4000"
@@ -74,6 +75,7 @@
           <span class="stamp stamp-red" id="stamp-inside">Inside 82</span>
         </div>
         <p class="scale" id="scale"></p>
+        <p class="drift-line" id="drift-line" hidden></p>
         <p class="sr-only" id="grade-text"></p>
         <ol class="progress" id="progress" aria-label="Reading in progress"></ol>
         <p class="field field-honest">Honest version</p>
@@ -84,12 +86,12 @@
         </div>
         <div class="check" id="check" hidden></div>
         <p class="tag-error" id="tag-error" role="alert" hidden></p>
+        <p class="tag-credit" id="tag-credit"></p>
         <div class="tag-share" id="tag-share">
           <button type="button" class="link-ink" id="slack">Copy for Slack</button>
           <button type="button" class="link-ink" id="card">Save the share card</button>
           <span class="share-note" id="share-note" aria-live="polite"></span>
         </div>
-        <p class="tag-credit" id="tag-credit"></p>
       </article>
 
       <div class="actions" id="actions">

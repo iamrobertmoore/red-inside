@@ -113,6 +113,8 @@ const rowNext = $("row-next");
 const nextBtn = $<HTMLButtonElement>("next-week");
 const moved = $("moved");
 const scale = $("scale");
+const driftLine = $("drift-line");
+const prefill = $<HTMLButtonElement>("prefill");
 const honestField = document.querySelector<HTMLElement>(".field-honest")!;
 const movedTracks = $("moved-tracks");
 
@@ -339,6 +341,9 @@ function show(s: Shown, delay = 380) {
   stampInside.textContent = disputed ? `${a.redness}% red? disputed` : `${a.redness}% red inside`;
   honestField.textContent = disputed ? "Honest version, but check it first" : "Honest version";
   scale.textContent = scaleLine(a.redness);
+  const drift = driftSummary(s);
+  driftLine.hidden = !drift;
+  driftLine.innerHTML = drift;
   gradeText.textContent = `Reported ${a.claimed}. Inside, it reads ${a.redness}% red: how much risk the wording hides. The sharpest risk: ${a.headline.title}.`;
   tagCredit.textContent = s.credit;
   honest.textContent = a.honest;
@@ -385,7 +390,36 @@ function scaleLine(redness: number): string {
       : redness <= 45 ? ["21 to 45", "worth watching, but the status could still hold"]
         : redness <= 70 ? ["46 to 70", "the claimed status is probably wrong"]
           : ["71 to 100", "serious trouble behind a cheerful label"];
-  return `${band} on the reading's written scale: ${meaning}.`;
+  return `${band} on the scale: ${meaning}.`;
+}
+
+/** The row this cut belongs to, up to and including its week, so plain code can check what moved. */
+function rowUpTo(s: Shown): Slice[] {
+  if (s.kind !== "Weekly status") return [];
+  const all = orderSlices(!state.board && state.demoNext ? [...state.rowSlices, state.demoNext] : state.rowSlices);
+  const week = s.source === "demo" ? all[all.length - 1]?.week : s.source;
+  const i = all.findIndex((x) => x.week === week);
+  return i < 0 ? [] : all.slice(0, i + 1);
+}
+
+const TIMES = ["", "once", "twice", "three times", "four times", "five times"];
+
+/** One line of evidence from the saved weeks, found by plain code (lib/drift.ts), not by a model. */
+function driftSummary(s: Shown): string {
+  const weeks = rowUpTo(s);
+  if (weeks.length < 2) return "";
+  const parts = driftTracks(weeks)
+    .filter((t) => t.moved)
+    .map((t) => {
+      const later = changes(t).slice(1);
+      const lost = later.filter((x) => !x.date).length;
+      const moves = later.length - lost;
+      const name = t.label.charAt(0).toLowerCase() + t.label.slice(1);
+      // Losing the date outright is the sharper fact, so it wins the line.
+      return lost ? `${esc(name)} lost its date ${TIMES[lost] ?? `${lost} times`}` : `${esc(name)} moved ${TIMES[moves] ?? `${moves} times`}`;
+    });
+  if (!parts.length) return "";
+  return `From the saved weeks, by plain code: ${parts.join(", ")}. <a href="#moved">See what moved</a>`;
 }
 
 /** Who read it, for the credit line: both models when the check ran. */
@@ -696,6 +730,8 @@ function startPaste() {
   moreBtn.hidden = true;
   checkBox.hidden = true;
   pasteWeekWrap.hidden = !state.board;
+  prefillFrom = state.current?.report ?? "";
+  updatePrefill();
   textarea.focus();
 }
 
@@ -769,7 +805,24 @@ paste.addEventListener("submit", (e) => {
   e.preventDefault();
   void cutOwn();
 });
-textarea.addEventListener("input", updateCount);
+textarea.addEventListener("input", () => {
+  updateCount();
+  updatePrefill();
+});
+
+/** A judge rarely has a status report to hand: let them start from the sample on screen and change a line. */
+let prefillFrom = "";
+function updatePrefill() {
+  prefill.hidden = !prefillFrom || textarea.value.trim().length > 0;
+}
+prefill.addEventListener("click", () => {
+  textarea.value = prefillFrom;
+  updateCount();
+  updatePrefill();
+  textarea.focus();
+  textarea.setSelectionRange(0, 0);
+  textarea.scrollTop = 0;
+});
 textarea.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !cutBtn.disabled) {
     e.preventDefault();

@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- A row's tag now carries one line of evidence found by plain code in the saved weeks ("code freeze moved twice, performance testing lost its date twice"), linked to What moved.
+- "Start from the sample report" fills the paste box with the report on screen, so you can change a line and cut it again without a report of your own.
+- The header names both Netlify primitives; the tag's credit line and share links sit clear of the Netlify badge; the sample chips are above the fold at 1440 by 900.
 - "What moved, in the reports' own words": each milestone's date as each saved week stated it, pulled out by plain code with tests (`lib/drift.ts`).
 - Claude's answer streams; the risk shows within seconds and Gemini checks it while Claude finishes (about 8 s in all, from about 18 s).
 - The % red names its band on the written scale. A disputed check dashes the stamp and flags the honest sentence.

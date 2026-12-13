@@ -921,7 +921,7 @@ moreBtn.addEventListener("click", () => {
   if (open) others.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "nearest" });
 });
 
-const SITE = "https://cool-lolly-9aaccd.netlify.app";
+const SITE = "https://red-inside.netlify.app";
 
 function shareInput() {
   const s = state.current;

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- The site moved to red-inside.netlify.app.
 - "Show the query" under the row: the SQL that serves it and the SQL that fetches the weeks before a new cut, with the row count and milliseconds the database reported before the edge cached it.
 - "Watch Gemini send a reading back": a recorded run of the send-back (a deliberately wrong first reading, disputed, read again, confirmed) replays at the speed it streamed, so the dispute can be seen without waiting for a real one. Links to it and to "Paste your own report" sit under the headline.
 - Plain code keeps the colour word in the honest sentence in line with the score (red from 71, at least amber from 46), so the tag no longer says "82% red" above "We are amber".

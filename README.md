@@ -4,7 +4,7 @@
 
 **Paste a status report. See what the cheerful wording hides, and get the honest sentence to send instead.**
 
-[Open the live site](https://cool-lolly-9aaccd.netlify.app) · [How it uses Netlify](#how-it-uses-netlify) · [Run it yourself](#run-it-yourself)
+[Open the live site](https://red-inside.netlify.app) · [How it uses Netlify](#how-it-uses-netlify) · [Run it yourself](#run-it-yourself)
 
 Project people have a name for it: a watermelon report. Green outside, red inside. Every line in it is true, the status says green, and the thing that will sink the date sits in a phrase like "once the environment is ready".
 
@@ -18,7 +18,7 @@ It also keeps a team's row. Each new week is read together with the weeks before
 
 | Try this | Watch what happens |
 |---|---|
-| [Open the site](https://cool-lolly-9aaccd.netlify.app) and wait three seconds | A sample team's cheerful report cuts itself open. The red inside shows one risk in large type, the tag is stamped "Reported green", then "82% red inside", and the honest sentence types out ready to copy. |
+| [Open the site](https://red-inside.netlify.app) and wait three seconds | A sample team's cheerful report cuts itself open. The red inside shows one risk in large type, the tag is stamped "Reported green", then "82% red inside", and the honest sentence types out ready to copy. |
 | Click the six melons in the "Graded green six weeks running" row | The same team, week by week. Every report said green. Read with the weeks before it, the inside goes from 52% to 82% red. |
 | Look under the six melons | "What moved, in the reports' own words": the code freeze going 4 Dec, 9 Dec, 11 Dec, performance testing losing its date twice, and go-live holding at 18 Dec all along. Each date is quoted from the saved reports. |
 | Under the row, open "Show the query" | The two SQL statements behind the row, and how many rows Netlify Database returned in how many milliseconds before the edge cached the answer. |

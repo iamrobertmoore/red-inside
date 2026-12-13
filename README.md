@@ -1,6 +1,6 @@
 # Red Inside
 
-![A green status report on a watermelon, cut open to show its one hidden risk in large type, with the honest sentence on a tag beside it](docs/cut.png)
+![A green status report sits on a whole watermelon; the melon cuts itself open to show its one hidden risk in large type, and the tag beside it is stamped "82% red inside" and types out the honest sentence](docs/demo.gif)
 
 **Paste a status report. See what the cheerful wording hides, and get the honest sentence to send instead.**
 

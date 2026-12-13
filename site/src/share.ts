@@ -18,6 +18,7 @@ export function slackText({ lot, analysis: a, url }: ShareInput): string {
     a.headline.quote ? `> Hidden in "${a.headline.quote}"` : "> Not in the report at all",
     `*Honest version:* ${a.honest}`,
   ];
+  if (a.revised) lines.push(`_${a.revised.model} disputed the first reading ("${a.revised.from}"), so Claude read it again._`);
   if (a.check) lines.push(`_Second reading by ${a.check.model}: ${VERDICT_WORD[a.check.verdict]}. ${a.check.note}_`);
   lines.push(`Cut open with Red Inside: ${url}`);
   return lines.join("\n");
@@ -190,7 +191,7 @@ export async function drawCard({ lot, analysis: a, sample, url }: ShareInput): P
   }
   ctx.font = `400 17px ${TYPE}`;
   ctx.fillStyle = C.inkSoft;
-  const foot = a.check ? `Checked by ${a.check.model}: ${VERDICT_WORD[a.check.verdict]}` : "";
+  const foot = a.check ? `${a.revised ? "Sent back once, then checked" : "Checked"} by ${a.check.model}: ${VERDICT_WORD[a.check.verdict]}` : "";
   if (foot) ctx.fillText(foot, 56, H - 20);
   ctx.textAlign = "right";
   ctx.fillText(url.replace(/^https?:\/\//, ""), W - 56, H - 20);

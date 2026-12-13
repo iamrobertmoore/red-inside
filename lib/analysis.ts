@@ -32,6 +32,26 @@ export interface Analysis {
   honest: string;
   /** A second model's check of the headline risk, when it ran. */
   check?: Check | null;
+  /** Set when the second model disputed the first reading and the report went back to Claude once. */
+  revised?: Revision | null;
+}
+
+/** What the second reader objected to, kept so the page can show that the reading was sent back. */
+export interface Revision {
+  /** The first reading's headline title, the one that was disputed. */
+  from: string;
+  /** The checker's one-line objection. */
+  note: string;
+  /** Display name of the model that objected. */
+  model: string;
+}
+
+/** The objection a disputed reading is sent back with. */
+export interface Objection {
+  title: string;
+  quote: string;
+  note: string;
+  model: string;
 }
 
 export type CleanResult = { ok: true; report: string } | { ok: false; error: string };
@@ -124,25 +144,29 @@ export interface RequestOptions {
   previous?: PreviousReport[];
   model?: string;
   effort?: Effort;
+  objection?: Objection;
 }
 
 /** The user message: earlier weeks (oldest first, most recent MAX_PREVIOUS) then the report to slice. */
-export function buildContent(report: string, previous: PreviousReport[] = []): string {
+export function buildContent(report: string, previous: PreviousReport[] = [], objection?: Objection): string {
   const recent = [...previous].sort((a, b) => a.week.localeCompare(b.week)).slice(-MAX_PREVIOUS);
   const history = recent.length
     ? `<previous_reports>\n${recent.map((p) => `<report week="${p.week}">\n${p.report}\n</report>`).join("\n")}\n</previous_reports>\n\nThe current report to slice:\n`
     : "";
-  return `${history}<report>\n${report}\n</report>`;
+  const sentBack = objection
+    ? `\n\n<second_reader_objection>\nAn earlier reading named this as the sharpest hidden risk: "${objection.title}"${objection.quote ? `, hidden in "${objection.quote}"` : ""}.\nA second reviewer, ${objection.model}, disputed it: ${objection.note}\n</second_reader_objection>\n\nRead the report again. Name the sharpest hidden risk the report actually supports. Keep the earlier risk only if the report's own words support it despite the objection.`
+    : "";
+  return `${history}<report>\n${report}\n</report>${sentBack}`;
 }
 
 /** The Messages API parameters for one slice. Kept here so tests can see exactly what is sent. */
-export function buildRequest(report: string, { previous = [], model = MODEL, effort = EFFORT }: RequestOptions = {}) {
+export function buildRequest(report: string, { previous = [], model = MODEL, effort = EFFORT, objection }: RequestOptions = {}) {
   return {
     model,
     max_tokens: 3000,
     system: SYSTEM_PROMPT,
     output_config: { effort, format: { type: "json_schema" as const, schema: ANALYSIS_SCHEMA } },
-    messages: [{ role: "user" as const, content: buildContent(report, previous) }],
+    messages: [{ role: "user" as const, content: buildContent(report, previous, objection) }],
   };
 }
 

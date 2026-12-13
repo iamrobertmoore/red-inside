@@ -110,3 +110,23 @@ describe("reading the headline while it streams", () => {
     expect(partialHeadline(more)).toEqual({ title: 'Testing has no "date"', quote: "once ready", detail: "No date given." });
   });
 });
+
+describe("sending a disputed reading back", () => {
+  const objection = { title: "Sandbox access is blocked", quote: "sandbox in final approval", note: "The report says sandbox access arrived on Monday.", model: "Gemini 3.8 Flash" };
+
+  it("adds the checker's objection after the report, and only when there is one", () => {
+    const plain = buildContent("Overall: GREEN. All fine.");
+    expect(plain).not.toContain("second_reader_objection");
+    const back = buildContent("Overall: GREEN. All fine.", [], objection);
+    expect(back.indexOf("<report>")).toBeLessThan(back.indexOf("<second_reader_objection>"));
+    expect(back).toContain("Sandbox access is blocked");
+    expect(back).toContain("The report says sandbox access arrived on Monday.");
+    expect(back).toContain("Gemini 3.8 Flash");
+  });
+
+  it("passes the objection through the request", () => {
+    const req = buildRequest("Overall: GREEN. All fine.", { objection });
+    expect(req.messages[0].content).toContain("<second_reader_objection>");
+    expect(buildRequest("Overall: GREEN. All fine.").messages[0].content).not.toContain("<second_reader_objection>");
+  });
+});

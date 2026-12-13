@@ -1,5 +1,6 @@
 // The second reading: a different model, from a different provider, checks the first one's sharpest risk
-// against the report before anyone sees it. It cannot change the reading; it can only confirm or dispute it.
+// against the report before anyone sees it. If it disputes the risk, the report goes back to the first model once,
+// with the objection, and the new reading is checked again.
 import { buildContent, type Analysis, type PreviousReport } from "./analysis.ts";
 
 export const CHECK_MODEL = "gemini-3.8-flash";

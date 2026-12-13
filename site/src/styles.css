@@ -465,3 +465,5 @@ h1 {
 .prefill { font-size: 0.85rem; }
 .stage-wrap { padding-top: 9%; }
 .lede { max-width: 44ch; }
+.check-sentback .check-verdict { color: var(--stamp-red); }
+.check-sentback { margin-bottom: 0.25rem; color: var(--ink-soft); }

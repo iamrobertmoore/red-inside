@@ -1,13 +1,14 @@
 // POST /api/slice { report, board?, week? } -> { key, report, analysis, drift }
 // Cuts one status report open with Claude behind Netlify AI Gateway, then has Gemini, through the same gateway,
-// check the sharpest risk against the report before anyone sees it. With a board, both read that board's
+// check the sharpest risk against the report before anyone sees it. A disputed risk goes back to Claude once,
+// with Gemini's objection, and the new reading is checked again. With a board, both read that board's
 // earlier weeks from Netlify Database, so they can see dates that moved and risks that vanished.
 // Ask with "Accept: application/x-ndjson" to get each stage as it happens, one JSON object per line.
 import Anthropic from "@anthropic-ai/sdk";
 import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import type { Config } from "@netlify/functions";
 import {
-  buildRequest, cleanReport, parseAnalysis, partialHeadline, reportKey, type Analysis, type Effort, type PreviousReport, type Risk,
+  buildRequest, cleanReport, parseAnalysis, partialHeadline, reportKey, type Analysis, type Effort, type Objection, type PreviousReport, type Risk,
 } from "../../lib/analysis.ts";
 import { CHECK_MODEL, CHECK_MODEL_NAME, CHECK_PROMPT, CHECK_SCHEMA, buildCheckContent, parseCheck, type Check } from "../../lib/check.ts";
 import { DEMO_BOARD_ID, isBoardId, weekOf } from "../../lib/board.ts";
@@ -23,9 +24,9 @@ const CHECK_TIMEOUT_MS = 15_000;
  * Claude's reading. The first attempt streams, and as soon as the headline risk is fully written it is handed to
  * onHeadline, so the page can show it and the check can start while Claude is still writing the rest.
  */
-async function cut(report: string, previous: PreviousReport[], model?: string, effort?: Effort, onHeadline?: (h: Risk) => void) {
+async function cut(report: string, previous: PreviousReport[], model?: string, effort?: Effort, onHeadline?: (h: Risk) => void, objection?: Objection) {
   let last: Anthropic.Message | null = null;
-  const params = buildRequest(report, { previous, model, effort }) as Anthropic.MessageCreateParamsNonStreaming;
+  const params = buildRequest(report, { previous, model, effort, objection }) as Anthropic.MessageCreateParamsNonStreaming;
   // Small models occasionally return a blank form; one retry costs a fraction of a penny.
   for (let attempt = 0; attempt < 2; attempt++) {
     if (attempt === 0 && onHeadline) {
@@ -87,6 +88,7 @@ type Stage =
   | { stage: "reading"; model: string; weeks: number }
   | { stage: "found"; title: string; quote: string }
   | { stage: "checking"; model: string }
+  | { stage: "sentback"; model: string; title: string; note: string }
   | { stage: "done"; key: string; report: string; analysis: Analysis; drift: number; cached: boolean; detail?: string }
   | { stage: "error"; status: number; error: string; detail?: string };
 
@@ -164,7 +166,24 @@ async function run(req: Request, body: Record<string, unknown>, emit: (s: Stage)
     }
     verdict = await check(report, previous, final, (e) => (checkError = e));
   }
-  const analysis: Analysis = { ...final, check: verdict };
+  let analysis: Analysis = { ...final, check: verdict };
+  // A disputed risk goes back to Claude once, with Gemini's objection, and the new reading is checked again.
+  if (verdict?.verdict === "disputed") {
+    emit({ stage: "sentback", model: verdict.model, title: final.headline.title, note: verdict.note });
+    const objection: Objection = { title: final.headline.title, quote: final.headline.quote, note: verdict.note, model: verdict.model };
+    try {
+      const again = await cut(report, previous, model, effort, undefined, objection);
+      if (again.analysis) {
+        emit({ stage: "found", title: again.analysis.headline.title, quote: again.analysis.headline.quote });
+        emit({ stage: "checking", model: CHECK_MODEL_NAME });
+        const second = await check(report, previous, again.analysis, (e) => (checkError = e));
+        analysis = { ...again.analysis, check: second, revised: { from: final.headline.title, note: verdict.note, model: verdict.model } };
+      }
+    } catch (err) {
+      // Keep the first reading, flagged as disputed, rather than fail the slice.
+      console.error("second reading round failed", err);
+    }
+  }
   if (admin && checkError) emit({ stage: "error", status: 0, error: "second reading failed", ...detail(req, checkError) });
   try {
     await saveAnalysis(key, report, analysis);

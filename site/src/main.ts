@@ -42,6 +42,7 @@ type SliceStage =
   | { stage: "reading"; model: string; weeks: number }
   | { stage: "found"; title: string; quote: string }
   | { stage: "checking"; model: string }
+  | { stage: "sentback"; model: string; title: string; note: string }
   | ({ stage: "done" } & SliceResponse)
   | { stage: "error"; status: number; error: string };
 
@@ -380,7 +381,11 @@ function setCheck(a: Analysis) {
   checkBox.hidden = !c;
   if (!c) return;
   checkBox.dataset.verdict = c.verdict;
-  checkBox.innerHTML = `<p class="field">Second reading, ${esc(c.model)}</p><p class="check-line"><span class="check-verdict">${VERDICT[c.verdict]}</span> ${esc(c.note)}</p>`;
+  const r = a.revised;
+  const sentBack = r
+    ? `<p class="check-line check-sentback"><span class="check-verdict">Sent back</span> ${esc(r.model)} disputed Claude's first risk, &ldquo;${esc(r.from)}&rdquo;: ${esc(r.note)} Claude read the report again.</p>`
+    : "";
+  checkBox.innerHTML = `<p class="field">Second reading, ${esc(c.model)}</p>${sentBack}<p class="check-line"><span class="check-verdict">${VERDICT[c.verdict]}</span> ${esc(c.note)}</p>`;
 }
 
 /** The written scale the reader scores against (the same bands as the prompt), so the figure is not a mystery. */
@@ -680,6 +685,17 @@ function onStage(ev: SliceStage, report: string, kind: string) {
     step("history", "done", ev.weeks ? `Fetched ${inWords(ev.weeks)} earlier week${ev.weeks === 1 ? "" : "s"} from Netlify Database` : "No earlier weeks on the row yet");
   } else if (ev.stage === "reading") {
     step("reading", "now", `${esc(ev.model)} reads it through Netlify AI Gateway${ev.weeks ? `, with the ${inWords(ev.weeks)} weeks before it` : ""}`);
+  } else if (ev.stage === "sentback") {
+    step("checking", "done", `${esc(ev.model)} disputed it: ${esc(ev.note)}`);
+    const at = steps.findIndex((x) => x.id === "cut");
+    steps.splice(at, 0, { id: "reread", text: "Claude Sonnet 5.5 reads it again with that objection", state: "todo" }, { id: "recheck", text: "Gemini 3.8 Flash checks the new reading", state: "todo" });
+    step("reread", "now");
+  } else if (ev.stage === "found" && steps.some((x) => x.id === "reread")) {
+    step("reread", "done", `Claude's second reading found: <b>${esc(ev.title)}</b>`);
+    const draft: Analysis = { redness: 0, claimed: "green", headline: { title: ev.title, quote: ev.quote, detail: "" }, others: [], honest: "" };
+    setLabel(kind, "inspecting", "var(--ink-soft)", report, draft);
+  } else if (ev.stage === "checking" && steps.some((x) => x.id === "recheck")) {
+    step("recheck", "now");
   } else if (ev.stage === "found") {
     step("reading", "done", `Claude Sonnet 5.5 found: <b>${esc(ev.title)}</b>`);
     const draft: Analysis = { redness: 0, claimed: "green", headline: { title: ev.title, quote: ev.quote, detail: "" }, others: [], honest: "" };

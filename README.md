@@ -22,6 +22,7 @@ It also keeps a team's row. Each new week is read together with the weeks before
 | Click the six melons in the "Graded green six weeks running" row | The same team, week by week. Every report said green. Read with the weeks before it, the inside goes from 52% to 82% red. |
 | Look under the six melons | "What moved, in the reports' own words": the code freeze going 4 Dec, 9 Dec, 11 Dec, performance testing losing its date twice, and go-live holding at 18 Dec all along. Each date is quoted from the saved reports. |
 | Under the row, click "Cut next week's report live" | Watch the reading happen. The tag ticks through each real step: five earlier weeks fetched from the database, then within a few seconds the risk Claude found, lit up on the label while Gemini checks it. Then the cut, about eight seconds in all. |
+| Click "Watch Gemini send a reading back" under the headline | A recorded run, replayed at the speed it streamed: Claude is handed a deliberately wrong first reading ("Certification review never booked"), Gemini disputes it through AI Gateway, Claude reads the report again and finds that performance testing has no date, and Gemini confirms. The tag shows the red "Sent back" stamp and the new verdict. No model is called. |
 | No report to hand? Click "Paste your own report", then "Start from the sample report" | The sample fills the box. Change a line (say, give performance testing a date) and cut it again to see the reading move. |
 | Click "Paste your own report", then "Keep this on a team row" | Your report gets the same cut. Save it and you get a private row at its own link. Next week's report is read with this one. |
 | Under any cut, "Copy for Slack" or "Save the share card" | The reading as Slack-ready text, or as a 1200 by 630 card to drop into a channel or a deck. |
@@ -55,6 +56,7 @@ The site has to stay live and free, so it's built to cost almost nothing at rest
 - **An 18-second wait.** With five earlier weeks, Claude then Gemini one after the other took about 18 seconds on the live site, with nothing to look at. Now Claude's answer streams, the risk shows as soon as its title is written (about 3 to 5 seconds), and the check starts on it straight away. The whole reading takes about 8 seconds (`partialHeadline` in `lib/analysis.ts`).
 - **A checker that agrees with everything is worthless.** I fed it a reading that was plainly wrong (an office move where the report says the network was tested, read as "network untested") to make sure it would say so. It came back "disputed", quoting the line that proves it.
 - **A checker that can only complain is half a feature.** A "disputed" stamp left the visitor holding a reading the site itself doubted. Now a dispute sends the report back to Claude with Gemini's objection. Tested with a deliberately wrong reading of the Fernhill report ("Certification review never booked"): Gemini disputed it, quoting the line that books the review for 16 December; Claude read it again and found that performance testing has no date or environment; Gemini confirmed. About 13 seconds in all (`slice.mts`, `buildContent` in `lib/analysis.ts`).
+- **A tag that argued with itself.** A reviewer spotted "82% red inside" stamped above an honest sentence that began "We are amber". The model picks its own colour word, and it hedges. Plain code now makes the word match the score: red from 71, at least amber from 46 (`matchColour` in `lib/analysis.ts`, with a test).
 - **Tiny type with reduced motion on.** A blanket 0.01 ms transition meant the title was measured before its new size applied, so the fit settled on the smallest size. Reduced motion now turns transitions off instead (`site/src/styles.css`).
 
 ## What's real and what's sample
@@ -65,7 +67,7 @@ Fernhill Payments and every sample report are invented, and the page labels them
 
 ```bash
 npm ci
-npm test            # 38 tests
+npm test            # 39 tests
 npx netlify dev     # http://localhost:8899
 ```
 

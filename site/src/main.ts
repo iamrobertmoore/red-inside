@@ -13,7 +13,8 @@ import { drawCard, shareCard, slackText } from "./share.ts";
 import { changes, driftTracks } from "../../lib/drift.ts";
 import { DEMO_NEXT, DEMO_PROJECT, DEMO_TEAM, DEMO_WEEKS, SAMPLES } from "./data/reports.ts";
 import precomputed from "./data/precomputed.json";
-import { type Analysis, type Risk, MAX_REPORT_CHARS, MIN_REPORT_CHARS, cleanReport } from "../../lib/analysis.ts";
+import recorded from "./data/sentback.json";
+import { type Analysis, type Risk, MAX_REPORT_CHARS, MIN_REPORT_CHARS, cleanReport, matchColour } from "../../lib/analysis.ts";
 import { type Board, type Slice, DEMO_BOARD_ID, fleshColour, isBoardId, orderSlices, trend, weekLabel, weekOf } from "../../lib/board.ts";
 
 // ---------- data ----------
@@ -112,6 +113,7 @@ const row = $("row");
 const rowFoot = $("row-foot");
 const rowNext = $("row-next");
 const nextBtn = $<HTMLButtonElement>("next-week");
+const replayBtns = [...document.querySelectorAll<HTMLButtonElement>("[data-replay]")];
 const moved = $("moved");
 const scale = $("scale");
 const driftLine = $("drift-line");
@@ -327,9 +329,10 @@ function playCut(delay: number) {
 
 // ---------- showing a slice ----------
 
-function show(s: Shown, delay = 380) {
+function show(shown: Shown, delay = 380) {
+  const a = { ...shown.analysis, honest: matchColour(shown.analysis.honest, shown.analysis.redness) };
+  const s = { ...shown, analysis: a };
   state.current = s;
-  const a = s.analysis;
   setLabel(s.kind, a.claimed, GRADE_INK[a.claimed], s.report, a);
   risk.textContent = a.headline.title;
   hiddenIn.innerHTML = quoteLine(a.headline);
@@ -383,7 +386,7 @@ function setCheck(a: Analysis) {
   checkBox.dataset.verdict = c.verdict;
   const r = a.revised;
   const sentBack = r
-    ? `<p class="check-line check-sentback"><span class="check-verdict">Sent back</span> ${esc(r.model)} disputed Claude's first risk, &ldquo;${esc(r.from)}&rdquo;: ${esc(r.note)} Claude read the report again.</p>`
+    ? `<p class="check-line check-sentback"><span class="check-verdict">Sent back</span> ${esc(r.model)} disputed the first reading, &ldquo;${esc(r.from)}&rdquo;: ${esc(r.note)} Claude read the report again.</p>`
     : "";
   checkBox.innerHTML = `<p class="field">Second reading, ${esc(c.model)}</p>${sentBack}<p class="check-line"><span class="check-verdict">${VERDICT[c.verdict]}</span> ${esc(c.note)}</p>`;
 }
@@ -395,7 +398,7 @@ function scaleLine(redness: number): string {
       : redness <= 45 ? ["21 to 45", "worth watching, but the status could still hold"]
         : redness <= 70 ? ["46 to 70", "the claimed status is probably wrong"]
           : ["71 to 100", "serious trouble behind a cheerful label"];
-  return `${band} on the scale: ${meaning}.`;
+  return `Claude's score on a written scale. ${band}: ${meaning}.`;
 }
 
 /** The row this cut belongs to, up to and including its week, so plain code can check what moved. */
@@ -450,7 +453,7 @@ function demoWeek(week: string): Shown | null {
     source: week,
     credit: live
       ? `${readBy(slice.analysis)}, live just now, with the ${inWords(live.drift)} weeks before it from Netlify Database. Not saved.`
-      : `${readBy(slice.analysis)}, with the weeks before it. Kept in Netlify Database.`,
+      : `${readBy(slice.analysis)}, with the weeks before it, ahead of time. Kept in Netlify Database.`,
   };
 }
 
@@ -609,7 +612,7 @@ function setMode(m: Mode) {
 function updateCount() {
   const n = textarea.value.trim().length;
   pasteCount.textContent =
-    n === 0 ? "" : n < MIN_REPORT_CHARS ? `${MIN_REPORT_CHARS - n} more characters to go` : `${n.toLocaleString("en-GB")} of ${MAX_REPORT_CHARS.toLocaleString("en-GB")}`;
+    n === 0 ? `At least ${MIN_REPORT_CHARS} characters` : n < MIN_REPORT_CHARS ? `${MIN_REPORT_CHARS - n} more characters to go` : `${n.toLocaleString("en-GB")} of ${MAX_REPORT_CHARS.toLocaleString("en-GB")}`;
   cutBtn.disabled = state.mode === "cutting" || n < MIN_REPORT_CHARS;
 }
 
@@ -732,6 +735,45 @@ async function cutNextWeek() {
   show(demoWeek(DEMO_NEXT.week)!, 120);
 }
 
+/** A recorded run in which Gemini disputed a deliberately wrong first reading and sent it back. It replays the
+ * stages at the speed they streamed; no model is called. A live dispute is rare, so this is the way to see one. */
+const RECORDED = recorded as { recorded: string; report: string; wrong: string; events: { ms: number; ev: SliceStage }[]; analysis: Analysis };
+let replayTimers: number[] = [];
+
+function replayDisputed() {
+  replayTimers.forEach(clearTimeout);
+  setMode("view");
+  clearTimeout(phaseTimer);
+  setOthers(false);
+  replayBtns.forEach((b) => (b.disabled = true));
+  setLabel("Weekly status", "inspecting", "var(--ink-soft)", RECORDED.report);
+  setPhase("cutting", true);
+  waitingTag(`<b>${esc(DEMO_TEAM)}</b> · ${esc(DEMO_PROJECT)}, ${esc(weekLabel("2026-12-07"))} <span class="sample">Recorded run</span>`);
+  startSteps(null);
+  stage.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+  const end = RECORDED.events[RECORDED.events.length - 1].ms + 600;
+  replayTimers = RECORDED.events
+    .filter((e) => e.ev.stage !== "reading")
+    .map((e, i) => window.setTimeout(() => {
+      onStage(e.ev, RECORDED.report, "Weekly status");
+      if (i === 0) step("reading", "done", `A deliberately wrong first reading is handed in: <b>${esc(RECORDED.wrong)}</b>`);
+    }, e.ms));
+  replayTimers.push(window.setTimeout(() => {
+    stopSteps();
+    delete stage.dataset.found;
+    replayBtns.forEach((b) => (b.disabled = false));
+    show({
+      lot: [DEMO_TEAM, `${DEMO_PROJECT}, ${weekLabel("2026-12-07")}`],
+      sample: true,
+      kind: "Weekly status",
+      report: RECORDED.report,
+      analysis: RECORDED.analysis,
+      source: "replay",
+      credit: `A recorded run from ${new Date(`${RECORDED.recorded}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}, replayed at the speed it streamed: both models through Netlify AI Gateway, given a wrong first reading on purpose. Nothing is called now.`,
+    }, 120);
+  }, end));
+}
+
 function startPaste() {
   clearTimeout(phaseTimer);
   setMode("editing");
@@ -815,6 +857,8 @@ function backToStart() {
 
 ownBtn.addEventListener("click", startPaste);
 nextBtn.addEventListener("click", () => void cutNextWeek());
+replayBtns.forEach((b) => b.addEventListener("click", replayDisputed));
+$<HTMLButtonElement>("own-top").addEventListener("click", () => { ownBtn.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" }); startPaste(); });
 cutBtn.addEventListener("click", () => void cutOwn());
 cancelBtn.addEventListener("click", backToStart);
 paste.addEventListener("submit", (e) => {

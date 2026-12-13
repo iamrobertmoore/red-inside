@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- "Watch Gemini send a reading back": a recorded run of the send-back (a deliberately wrong first reading, disputed, read again, confirmed) replays at the speed it streamed, so the dispute can be seen without waiting for a real one. Links to it and to "Paste your own report" sit under the headline.
+- Plain code keeps the colour word in the honest sentence in line with the score (red from 71, at least amber from 46), so the tag no longer says "82% red" above "We are amber".
+- The scale line says the figure is Claude's score on a written scale. The share card closes a cut-off quote. Phones see the honest sentence sooner.
 - A disputed reading is sent back: Gemini's objection goes to Claude with the report, Claude reads it again, and Gemini checks the new reading. The tag shows a "Sent back" stamp with the objection, then the new verdict; Slack text and the share card say so too.
 - A row's tag now carries one line of evidence found by plain code in the saved weeks ("code freeze moved twice, performance testing lost its date twice"), linked to What moved.
 - "Start from the sample report" fills the paste box with the report on screen, so you can change a line and cut it again without a report of your own.

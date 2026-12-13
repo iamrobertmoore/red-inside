@@ -130,3 +130,14 @@ describe("sending a disputed reading back", () => {
     expect(buildRequest("Overall: GREEN. All fine.").messages[0].content).not.toContain("<second_reader_objection>");
   });
 });
+
+describe("the honest sentence's colour word", () => {
+  it("follows the score: red from 71, at least amber from 46", async () => {
+    const { matchColour } = await import("../lib/analysis.ts");
+    expect(matchColour("We are amber: 3DS is unfinished.", 80)).toBe("We are red: 3DS is unfinished.");
+    expect(matchColour("We're green, but testing has no date.", 55)).toBe("We're amber, but testing has no date.");
+    expect(matchColour("We are red: no environment.", 60)).toBe("We are red: no environment.");
+    expect(matchColour("We are green and on track.", 12)).toBe("We are green and on track.");
+    expect(matchColour("Testing has no date; we are amber.", 90)).toBe("Testing has no date; we are amber.");
+  });
+});

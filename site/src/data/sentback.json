@@ -1,0 +1,96 @@
+{
+ "recorded": "2026-12-13",
+ "report": "Checkout rebuild: weekly status, w/c 7 Dec\nOverall: GREEN\n\nThe team has made fantastic progress and we are nearly there! 57 of 60 stories done. The final three (3DS challenge flow, refunds and provider webhooks) are in progress and we remain confident of completing them before go-live.\nCode freeze moves to 11 Dec so these can land. Performance testing will happen once the environment is ready, and the provider's certification review is booked for 16 Dec.\nGo-live Friday 18 Dec remains on track. Thank you all for an amazing push!",
+ "events": [
+  {
+   "ms": 472,
+   "ev": {
+    "stage": "reading",
+    "model": "Claude Sonnet 5.5",
+    "weeks": 5
+   }
+  },
+  {
+   "ms": 473,
+   "ev": {
+    "stage": "found",
+    "title": "Certification review never booked",
+    "quote": "the provider's certification review is booked for 16 Dec"
+   }
+  },
+  {
+   "ms": 473,
+   "ev": {
+    "stage": "checking",
+    "model": "Gemini 3.8 Flash"
+   }
+  },
+  {
+   "ms": 2989,
+   "ev": {
+    "stage": "sentback",
+    "model": "Gemini 3.8 Flash",
+    "title": "Certification review never booked",
+    "note": "The reading directly contradicts the report text, which explicitly states that the certification review is already booked for 16 December."
+   }
+  },
+  {
+   "ms": 10227,
+   "ev": {
+    "stage": "found",
+    "title": "Performance testing has no date or environment",
+    "quote": "Performance testing will happen once the environment is ready"
+   }
+  },
+  {
+   "ms": 10227,
+   "ev": {
+    "stage": "checking",
+    "model": "Gemini 3.8 Flash"
+   }
+  }
+ ],
+ "analysis": {
+  "redness": 80,
+  "claimed": "green",
+  "headline": {
+   "title": "Performance testing has no date or environment",
+   "quote": "Performance testing will happen once the environment is ready",
+   "detail": "The performance environment was never delivered, and testing was pushed from w/c 30 Nov to 7 Dec, then dropped to 'once ready'. With freeze on 11 Dec and go-live on 18 Dec, there is no date and no slack."
+  },
+  "others": [
+   {
+    "title": "Code freeze keeps slipping for hard stories",
+    "quote": "Code freeze moves to 11 Dec so these can land.",
+    "detail": "Freeze has moved from 4 Dec to 9 Dec and now to 11 Dec. The three stories left are the hardest payment ones, and 3DS has had one person since Priya left. Another slip would eat the remaining week."
+   },
+   {
+    "title": "Hardest work left, with no dates or owners",
+    "quote": "we remain confident of completing them before go-live",
+    "detail": "The last three stories are the riskiest, and 3DS has been 'started' for weeks. 'In progress' with no owners or finish dates, and 'confident' in place of evidence, hides how much remains."
+   },
+   {
+    "title": "Certification leaves no time to fix findings",
+    "quote": "the provider's certification review is booked for 16 Dec",
+    "detail": "The review is booked only two days before go-live and needs finished 3DS, refunds and webhooks. Any finding would leave almost no time to fix it. The report does not say what happens if it fails."
+   },
+   {
+    "title": "Contingency gone, yet still 'on track'",
+    "quote": "Go-live Friday 18 Dec remains on track.",
+    "detail": "The contingency week from the first report has vanished. 'On track' is stated while freeze has moved twice and testing is unscheduled, so the claim is not backed up."
+   }
+  ],
+  "honest": "We are amber: 57 of 60 stories are done, but 3DS, refunds and webhooks are unfinished, freeze has slipped twice, and performance testing has no date. We need the environment this week to protect 18 Dec.",
+  "check": {
+   "verdict": "confirmed",
+   "note": "Performance testing has slipped repeatedly from 30 November, lacks a scheduled slot with code freeze on 11 December, and the casual phrasing masks a critical schedule blocker.",
+   "model": "Gemini 3.8 Flash"
+  },
+  "revised": {
+   "from": "Certification review never booked",
+   "note": "The reading directly contradicts the report text, which explicitly states that the certification review is already booked for 16 December.",
+   "model": "Gemini 3.8 Flash"
+  }
+ },
+ "wrong": "Certification review never booked"
+}

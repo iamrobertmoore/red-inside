@@ -202,6 +202,17 @@ function toRisk(v: unknown, report: string): Risk | null {
 }
 
 /** Validate the model's JSON. Returns null if it is unusable, so the caller can say so honestly. */
+/** Plain code keeps the status colour in the honest sentence in line with the score: red from 71, at least amber
+ * from 46. The model sometimes writes "We are amber" for a report it scored 80, and the tag would contradict itself. */
+export function matchColour(honest: string, redness: number): string {
+  const want = redness >= 71 ? "red" : redness >= 46 ? "amber" : null;
+  if (!want) return honest;
+  return honest.replace(/^(We are|We're|We\u2019re)\s+(green|amber|yellow|red)\b/i, (m, we: string, colour: string) => {
+    const c = colour.toLowerCase();
+    return c === want || (want === "amber" && c === "red") ? m : `${we} ${want}`;
+  });
+}
+
 export function parseAnalysis(raw: unknown, report: string): Analysis | null {
   let v = raw;
   if (typeof v === "string") {
@@ -222,7 +233,8 @@ export function parseAnalysis(raw: unknown, report: string): Analysis | null {
     .map((r) => toRisk(r, report))
     .filter((r): r is Risk => r !== null && fold(r.title) !== fold(headline.title))
     .slice(0, MAX_RISKS);
-  return { redness: Number.isFinite(redness) ? redness : 50, claimed, headline, others, honest };
+  const score = Number.isFinite(redness) ? redness : 50;
+  return { redness: score, claimed, headline, others, honest: matchColour(honest, score) };
 }
 
 /** A stable key for a cleaned report and the history it was read with, so the same slice is never paid for twice. */

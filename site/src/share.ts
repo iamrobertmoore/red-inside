@@ -165,7 +165,7 @@ export async function drawCard({ lot, analysis: a, sample, url }: ShareInput): P
   const hid = a.headline.quote ? `Hidden in "${a.headline.quote}"` : "Not in the report at all";
   const hidLines = wrap(ctx, hid, 800).slice(0, 1);
   y += 40 - risk.px * 0.92;
-  for (const line of hidLines) ctx.fillText(line.length < hid.length ? line.replace(/\s*\S*$/, "...") : line, 56, y);
+  for (const line of hidLines) ctx.fillText(line.length < hid.length ? line.replace(/\s*\S*$/, a.headline.quote ? "...\"" : "...") : line, 56, y);
   stamp(ctx, `${a.redness}% red inside`, 1022, 296, 38, C.fleshText, 0.07);
 
   // The tag: the honest sentence to send instead.

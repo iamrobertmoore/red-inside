@@ -326,7 +326,7 @@ h1 {
   .stage-wrap, .column { display: contents; }
   h1 { order: 1; font-size: clamp(2.4rem, 11vw, 3.6rem); }
   .lede { order: 2; font-size: 1rem; }
-  .stage { order: 3; width: calc(100% + 2 * var(--gutter)); margin: 17% calc(-1 * var(--gutter)) 18%; }
+  .stage { order: 3; width: calc(100% + 2 * var(--gutter)); margin: 15% calc(-1 * var(--gutter)) 9%; }
   .inside { left: 12%; right: 12%; }
   .inside .hidden-in { display: none; }
   .tag { order: 4; }
@@ -465,5 +465,14 @@ h1 {
 .prefill { font-size: 0.85rem; }
 .stage-wrap { padding-top: 9%; }
 .lede { max-width: 44ch; }
+.lede-try { margin: -0.45rem 0 0; font: 400 0.95rem/1.4 var(--ui); color: var(--pith-dim); }
+.link-pith {
+  all: unset; cursor: pointer; font: 600 0.95rem/1.3 var(--ui); color: var(--pith);
+  text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 0.22em;
+}
+.link-pith:hover { text-decoration-thickness: 2.5px; }
+.link-pith:focus-visible { outline: 3px solid var(--pith); outline-offset: 3px; }
+.link-pith:disabled { opacity: 0.5; cursor: progress; }
+@media (max-width: 900px) { .lede-try { order: 2; margin-top: -0.6rem; } }
 .check-sentback .check-verdict { color: var(--stamp-red); }
 .check-sentback { margin-bottom: 0.25rem; color: var(--ink-soft); }

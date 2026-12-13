@@ -1063,10 +1063,27 @@ async function startBoard(id: string) {
   const isNew = new URLSearchParams(location.search).has("new");
   if (isNew) history.replaceState(null, "", location.pathname);
   boardFoot(isNew);
+  showQuery(board);
   setMode("view");
   renderRow();
   const latest = state.rowSlices[state.rowSlices.length - 1];
   if (latest) show(boardWeek(board, latest), 500);
+}
+
+/** The SQL behind the row, with what the database reported when it last served it. */
+function showQuery(board: Board) {
+  const box = document.getElementById("row-query")!;
+  const s = board.served;
+  if (!s) return;
+  const when = new Date(s.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+  document.getElementById("row-query-body")!.innerHTML = `<pre>SELECT to_char(week, 'YYYY-MM-DD') AS week, report, analysis
+  FROM slices WHERE board_id = $1 ORDER BY week</pre>
+<p>${s.rows} rows from Netlify Database in ${s.ms} ms (${esc(when)} UTC). The answer is then kept at Netlify's edge under a cache tag, and purged the moment a week is saved to the row.</p>
+<p>When a new week is cut, the function asks for the weeks before it, and Claude reads them together:</p>
+<pre>SELECT to_char(week, 'YYYY-MM-DD') AS week, report FROM slices
+  WHERE board_id = $1 AND week &lt; $2 ORDER BY week DESC LIMIT 5</pre>
+<p>What moved is then pulled from those reports by plain code, no model, in <code>lib/drift.ts</code>.</p>`;
+  box.hidden = false;
 }
 
 function startHome(fetchDemo = true) {
@@ -1080,6 +1097,7 @@ function startHome(fetchDemo = true) {
     state.rowSlices = orderSlices(res.data.slices);
     renderRow();
     rowFoot.textContent = "An invented team, for illustration. This row is served from Netlify Database, the same way your team's row would be.";
+    showQuery(res.data);
   });
 }
 

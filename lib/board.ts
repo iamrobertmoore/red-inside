@@ -12,6 +12,8 @@ export interface Board {
   team: string;
   project: string;
   slices: Slice[];
+  /** How the row came out of the database: rows, milliseconds and when, before the edge cached it. */
+  served?: { rows: number; ms: number; at: string };
 }
 
 export const DEMO_BOARD_ID = "demo";

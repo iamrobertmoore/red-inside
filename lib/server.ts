@@ -51,11 +51,13 @@ export async function takeLiveCall(): Promise<boolean> {
 }
 
 export async function loadBoard(id: string): Promise<Board | null> {
+  const t0 = performance.now();
   const boards = await query<{ id: string; team: string; project: string }>`SELECT id, team, project FROM boards WHERE id = ${id}`;
   if (!boards[0]) return null;
   const slices = await query<{ week: string; report: string; analysis: Analysis }>`
     SELECT to_char(week, 'YYYY-MM-DD') AS week, report, analysis FROM slices WHERE board_id = ${id} ORDER BY week`;
-  return { ...boards[0], slices: slices as Slice[] };
+  const served = { rows: slices.length, ms: Math.max(1, Math.round(performance.now() - t0)), at: new Date().toISOString() };
+  return { ...boards[0], slices: slices as Slice[], served };
 }
 
 /** The board's reports from before the given week, most recent MAX_PREVIOUS, oldest first. */

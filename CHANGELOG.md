@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+
+## 0.1.0 (14 Dec 2026)
+The Netlify Unwrapped submission.
 - "Edit this one" under the headline opens the report on screen for editing, so a visitor with no report to hand can cut a changed copy.
 - After the recorded send-back, the tag keeps its "Recorded run" label, says what the re-read scored against the saved reading, and offers "Back to the sample".
 - The drift line names Netlify Database and the rows and milliseconds it took to serve them. The credit line names Claude Sonnet 5.5 in full.

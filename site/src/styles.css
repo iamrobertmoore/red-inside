@@ -482,3 +482,10 @@ h1 {
 @media (max-width: 900px) { .lede-try { order: 2; margin-top: -0.6rem; } }
 .check-sentback .check-verdict { color: var(--stamp-red); }
 .check-sentback { margin-bottom: 0.25rem; color: var(--ink-soft); }
+
+/* Netlify's badge sits fixed at the bottom right, over the tag's stamps on a phone and its credit on a laptop.
+   It fades in once the visitor scrolls, and the page ends with room for it. */
+#nl-badge-frame { opacity: 0; pointer-events: none; transition: opacity 0.4s ease; }
+html.scrolled #nl-badge-frame { opacity: 1; pointer-events: auto; }
+body { padding-bottom: 72px; }
+.tag-back { margin-left: 0.5rem; font-size: 0.8rem; white-space: nowrap; }

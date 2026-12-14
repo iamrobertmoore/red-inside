@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- "Edit this one" under the headline opens the report on screen for editing, so a visitor with no report to hand can cut a changed copy.
+- After the recorded send-back, the tag keeps its "Recorded run" label, says what the re-read scored against the saved reading, and offers "Back to the sample".
+- The drift line names Netlify Database and the rows and milliseconds it took to serve them. The credit line names Claude Sonnet 5.5 in full.
+- Netlify's badge fades in once the visitor scrolls, so it no longer covers the tag on the first screen. The README GIF shows the links under the headline.
 - The site moved to red-inside.netlify.app.
 - "Show the query" under the row: the SQL that serves it and the SQL that fetches the weeks before a new cut, with the row count and milliseconds the database reported before the edge cached it.
 - "Watch Gemini send a reading back": a recorded run of the send-back (a deliberately wrong first reading, disputed, read again, confirmed) replays at the speed it streamed, so the dispute can be seen without waiting for a real one. Links to it and to "Paste your own report" sit under the headline.

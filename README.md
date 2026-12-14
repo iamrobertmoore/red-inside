@@ -24,7 +24,7 @@ It also keeps a team's row. Each new week is read together with the weeks before
 | Under the row, open "Show the query" | The two SQL statements behind the row, and how many rows Netlify Database returned in how many milliseconds before the edge cached the answer. |
 | Under the row, click "Cut next week's report live" | Watch the reading happen. The tag ticks through each real step: five earlier weeks fetched from the database, then within a few seconds the risk Claude found, lit up on the label while Gemini checks it. Then the cut, about eight seconds in all. |
 | Click "Watch Gemini send a reading back" under the headline | A recorded run, replayed at the speed it streamed: Claude is handed a deliberately wrong first reading ("Certification review never booked"), Gemini disputes it through AI Gateway, Claude reads the report again and finds that performance testing has no date, and Gemini confirms. The tag shows the red "Sent back" stamp and the new verdict. No model is called. |
-| No report to hand? Click "Paste your own report", then "Start from the sample report" | The sample fills the box. Change a line (say, give performance testing a date) and cut it again to see the reading move. |
+| No report to hand? Click "Edit this one" under the headline | The report on screen fills the box. Change a line (say, give performance testing a date) and cut it again to see the reading move. |
 | Click "Paste your own report", then "Keep this on a team row" | Your report gets the same cut. Save it and you get a private row at its own link. Next week's report is read with this one. |
 | Under any cut, "Copy for Slack" or "Save the share card" | The reading as Slack-ready text, or as a 1200 by 630 card to drop into a channel or a deck. |
 

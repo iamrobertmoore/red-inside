@@ -61,6 +61,8 @@ const state = {
   /** The sample team's go-live week, once a visitor has had it read live. Never saved. */
   demoNext: null as (Slice & { drift: number }) | null,
   mode: "view" as Mode,
+  /** What Netlify Database reported when it last served the sample row. */
+  served: null as { rows: number; ms: number } | null,
 };
 
 // ---------- elements ----------
@@ -337,7 +339,7 @@ function show(shown: Shown, delay = 380) {
   risk.textContent = a.headline.title;
   hiddenIn.innerHTML = quoteLine(a.headline);
 
-  tagLot.innerHTML = `<b>${esc(s.lot[0])}</b> · ${esc(s.lot[1])}${s.sample ? ` <span class="sample">Sample</span>` : ""}`;
+  tagLot.innerHTML = `<b>${esc(s.lot[0])}</b> · ${esc(s.lot[1])}${s.source === "replay" ? ` <span class="sample">Recorded run</span> <button type="button" class="link-ink tag-back" data-back>Back to the sample</button>` : s.sample ? ` <span class="sample">Sample</span>` : ""}`;
   stampClaimed.textContent = `Reported ${a.claimed}`;
   stampClaimed.style.color = GRADE_INK[a.claimed];
   const disputed = a.check?.verdict === "disputed";
@@ -427,12 +429,13 @@ function driftSummary(s: Shown): string {
       return lost ? `${esc(name)} lost its date ${TIMES[lost] ?? `${lost} times`}` : `${esc(name)} moved ${TIMES[moves] ?? `${moves} times`}`;
     });
   if (!parts.length) return "";
-  return `From the saved weeks, by plain code: ${parts.join(", ")}. <a href="#moved">See what moved</a>`;
+  const served = state.served && !state.board && (s.source === "demo" || DEMO_SLICES.some((d) => d.week === s.source)) ? ` (${state.served.rows} rows in ${state.served.ms} ms)` : "";
+  return `From the saved weeks in Netlify Database${served}, by plain code: ${parts.join(", ")}. <a href="#moved">See what moved</a>`;
 }
 
 /** Who read it, for the credit line: both models when the check ran. */
 function readBy(a: Analysis): string {
-  return a.check ? `Read by Claude Sonnet and checked by ${a.check.model}, both through Netlify AI Gateway` : "Read by Claude Sonnet through Netlify AI Gateway";
+  return a.check ? `Read by Claude Sonnet 5.5 and checked by ${a.check.model}, both through Netlify AI Gateway` : "Read by Claude Sonnet 5.5 through Netlify AI Gateway";
 }
 
 function setOthers(open: boolean) {
@@ -489,6 +492,11 @@ crates.innerHTML = [
 ]
   .map((c) => `<button type="button" class="crate" data-id="${c.id}" aria-pressed="false">${esc(c.label)}</button>`)
   .join("");
+tagLot.addEventListener("click", (e) => {
+  if (!(e.target as HTMLElement).closest("[data-back]")) return;
+  setMode("view");
+  showSample("demo");
+});
 crates.addEventListener("click", (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>(".crate");
   if (!b?.dataset.id) return;
@@ -769,7 +777,7 @@ function replayDisputed() {
       report: RECORDED.report,
       analysis: RECORDED.analysis,
       source: "replay",
-      credit: `A recorded run from ${new Date(`${RECORDED.recorded}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}, replayed at the speed it streamed: both models through Netlify AI Gateway, given a wrong first reading on purpose. Nothing is called now.`,
+      credit: `A recorded run from ${new Date(`${RECORDED.recorded}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}, replayed at the speed it streamed: both models through Netlify AI Gateway, given a wrong first reading on purpose. Nothing is called now. The re-read scored this report ${RECORDED.analysis.redness}% red; the saved reading on the row says ${DEMO_SLICES[DEMO_SLICES.length - 1]?.analysis.redness ?? RECORDED.analysis.redness}%.`,
     }, 120);
   }, end));
 }
@@ -859,6 +867,11 @@ ownBtn.addEventListener("click", startPaste);
 nextBtn.addEventListener("click", () => void cutNextWeek());
 replayBtns.forEach((b) => b.addEventListener("click", replayDisputed));
 $<HTMLButtonElement>("own-top").addEventListener("click", () => { ownBtn.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" }); startPaste(); });
+$<HTMLButtonElement>("edit-top").addEventListener("click", () => {
+  ownBtn.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+  startPaste();
+  prefill.click();
+});
 cutBtn.addEventListener("click", () => void cutOwn());
 cancelBtn.addEventListener("click", backToStart);
 paste.addEventListener("submit", (e) => {
@@ -870,7 +883,7 @@ textarea.addEventListener("input", () => {
   updatePrefill();
 });
 
-/** A judge rarely has a status report to hand: let them start from the sample on screen and change a line. */
+/** A visitor rarely has a status report to hand: let them start from the sample on screen and change a line. */
 let prefillFrom = "";
 function updatePrefill() {
   prefill.hidden = !prefillFrom || textarea.value.trim().length > 0;
@@ -1075,6 +1088,13 @@ function showQuery(board: Board) {
   const box = document.getElementById("row-query")!;
   const s = board.served;
   if (!s) return;
+  if (!state.board) {
+    state.served = s;
+    if (state.current) {
+      const drift = driftSummary(state.current);
+      if (drift) driftLine.innerHTML = drift;
+    }
+  }
   const when = new Date(s.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
   document.getElementById("row-query-body")!.innerHTML = `<pre>SELECT to_char(week, 'YYYY-MM-DD') AS week, report, analysis
   FROM slices WHERE board_id = $1 ORDER BY week</pre>
@@ -1137,3 +1157,11 @@ else {
     new Promise((r) => setTimeout(r, 500)),
   ]).finally(start);
 }
+
+// Netlify's badge waits until the visitor scrolls (see styles.css), so it never sits on the first screen's tag.
+const markScrolled = () => {
+  if (window.scrollY < 80) return;
+  document.documentElement.classList.add("scrolled");
+  window.removeEventListener("scroll", markScrolled);
+};
+window.addEventListener("scroll", markScrolled, { passive: true });
